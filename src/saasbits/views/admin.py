@@ -582,7 +582,10 @@ def product(product_id: str) -> Any:
         currencies=sorted({(p.get("prices") or {}).get("currency") for p in plans} - {None}),
         version=__version__,
         webhook_events=WEBHOOK_EVENTS,
-        install_requirements=f"saasbits=={__version__}\nsaasbits-flask=={__version__}",
+        install_requirements=(
+            f"saasbits @ git+https://github.com/pramehta/saasbits.git@v{__version__}\n"
+            f"saasbits-flask @ git+https://github.com/pramehta/saasbits.git@v{__version__}#subdirectory=clients/flask"
+        ),
         install_code=(
             "from saasbits.embed import SaasbitsEmbedded\n"
             "from saasbits_flask import has, role, limit, current_user, viewing_as\n\n"

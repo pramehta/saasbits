@@ -38,14 +38,16 @@ its own console page; a product's manifest and plans live in one file in its rep
   after every install or upgrade, before the app starts.
 - **`saasbits.testing`** for a product's own tests: `check_product(app)` (one test that catches most upgrade
   problems), `member(...)` and `sign_in(...)`.
-- Published on PyPI: `pip install saasbits saasbits-flask`. docs/VERSIONING.md states what each kind of release may
-  change, the public API, and how a product's CI and Dependabot make upgrades routine.
+- Releases are GitHub releases of this public repository; products install a release tag (docs/LIBRARY.md).
+  docs/VERSIONING.md states what each kind of release may change, the public API, and how a product's CI makes
+  upgrades routine.
 
 ### Changed
 - A product registered from a product file, like one from the manifests folder, can only be changed through its file.
 
 ### Upgrading
-- From 0.9.x: pin `saasbits==1.0.0` and `saasbits-flask==1.0.0` (from PyPI, not the git repository), run
+- From 0.9.x: pin both packages to the `v1.0.0` tag of https://github.com/pramehta/saasbits (public: no deploy key),
+  run
   `flask saasbits db upgrade` (no schema change since 0.9.4) and `flask saasbits check`. Add
   `{{ saasbits_view_as() }}` to your layout to offer View as.
 
