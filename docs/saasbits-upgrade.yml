@@ -1,0 +1,79 @@
+# Copy to .github/workflows/saasbits-upgrade.yml in a product's repository. Every Monday (or on demand: Actions ->
+# saasbits upgrade -> Run workflow) it looks for a newer saasbits release; when there is one it moves both pins in
+# REQUIREMENTS to it, runs the product's tests and saasbits' readiness test against it, and opens a pull request
+# that says whether they passed. Merge a green one; a red one shows what the upgrade would break, before any deploy.
+#
+# The tests run here, not in the product's CI: GitHub does not start other workflows for a pull request opened by
+# this workflow's own token.
+name: saasbits upgrade
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  REQUIREMENTS: requirements.txt                   # the file that pins saasbits and saasbits-flask
+  TESTS: python -m pytest -q                       # the product's whole test suite (include a check_product test)
+  PYTHON: "3.12"
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Newer saasbits?
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh api repos/pramehta/saasbits/releases/latest --jq .tag_name)
+          current=$(grep -oE 'pramehta/saasbits\.git@v[0-9]+\.[0-9]+\.[0-9]+' "$REQUIREMENTS" | head -1 | sed 's/.*@//')
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          branch="saasbits-$latest"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if [ -z "$current" ]; then echo "no saasbits pin in $REQUIREMENTS"; exit 1; fi
+          if [ "$latest" = "$current" ] || git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            echo "up to date (or a pull request for $latest is already open)"; echo "go=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.v.outputs.go == 'yes'
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON }}
+      - if: steps.v.outputs.go == 'yes'
+        name: Move both pins and test
+        id: t
+        run: |
+          sed -i "s#pramehta/saasbits.git@${{ steps.v.outputs.current }}#pramehta/saasbits.git@${{ steps.v.outputs.latest }}#g" "$REQUIREMENTS"
+          pip install -r "$REQUIREMENTS"
+          if $TESTS > tests.log 2>&1; then echo "result=passed" >> "$GITHUB_OUTPUT"; else echo "result=FAILED" >> "$GITHUB_OUTPUT"; fi
+          tail -40 tests.log
+      - if: steps.v.outputs.go == 'yes'
+        name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "saasbits upgrade"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${{ steps.v.outputs.branch }}"
+          git commit -am "saasbits ${{ steps.v.outputs.latest }} (from ${{ steps.v.outputs.current }})"
+          git push origin "${{ steps.v.outputs.branch }}"
+          {
+            echo "Tests with saasbits ${{ steps.v.outputs.latest }}: **${{ steps.t.outputs.result }}**"
+            echo
+            echo "After merging and deploying: \`flask saasbits db upgrade\`, then \`flask saasbits check\`."
+            echo
+            echo "<details><summary>Last lines of the test run</summary>"
+            echo; echo '```'; tail -40 tests.log; echo '```'; echo "</details>"
+            echo
+            echo "## What changed in saasbits"
+            gh release view "${{ steps.v.outputs.latest }}" -R pramehta/saasbits --json body --jq .body
+          } > body.md
+          gh pr create --title "saasbits ${{ steps.v.outputs.latest }} (tests ${{ steps.t.outputs.result }})" --body-file body.md

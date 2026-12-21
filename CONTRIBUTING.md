@@ -40,5 +40,5 @@ The ground rules are in [docs/PLAN.md](docs/PLAN.md). In short:
 1. Move `[Unreleased]` in CHANGELOG.md to the new version and date; set the same version in `pyproject.toml`,
    `clients/flask/pyproject.toml`, `src/saasbits/__init__.py` and `clients/flask/src/saasbits_flask/__init__.py`.
 2. Merge to `main`, then tag: `git tag v1.2.3 && git push origin v1.2.3`.
-3. The release workflow tests the tag on both databases, builds both packages, publishes them to PyPI and makes
-   the GitHub release from the changelog entry.
+3. The release workflow tests the tag on both databases, builds both packages and makes the GitHub release from
+   the changelog entry, with the packages attached. Products' upgrade workflows notice the new release.

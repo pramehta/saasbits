@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag vX.Y.Z to release: checks, the full CI on both databases, both packages built and checked, published
-# to PyPI (trusted publishing: no token is stored anywhere) and a GitHub release from the changelog entry.
+# Push a tag vX.Y.Z to release: checks, the full CI on both databases, both packages built and checked, and a GitHub
+# release from the changelog entry with the packages attached. Products install the tag straight from GitHub.
 on:
   push:
     tags: ["v*.*.*"]
@@ -48,21 +48,8 @@ jobs:
           name: dist
           path: dist/
 
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write  # PyPI trusted publishing
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: dist
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
-
   github-release:
-    needs: publish
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write

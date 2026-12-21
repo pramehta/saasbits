@@ -39,32 +39,19 @@ database tables themselves (use the API, never query saasbits' tables from a pro
 
 Every release's changelog entry has an **Upgrading** part when there is anything to do. Then:
 
-1. Change both pins in `requirements.txt` to the new version.
+1. Change both pins in `requirements.txt` to the new release tag.
 2. Run the product's tests. Keep one test that calls `saasbits.testing.check_product(app)`: it migrates a fresh
    accounts database, loads the product's manifest or product file, checks every plan and the product's settings.
 3. Deploy: install, then `flask saasbits db upgrade`, then `flask saasbits check` (it exits non-zero on anything
    that needs fixing), then restart. Back the accounts database up before `db upgrade`.
 
-### Let CI do it
+### Let a workflow do it
 
-Two files in each product repository make upgrades routine and safe:
-
-- **`.github/dependabot.yml`**: Dependabot opens one pull request when a new saasbits is on PyPI, bumping both pins
-  together:
-
-  ```yaml
-  version: 2
-  updates:
-    - package-ecosystem: pip
-      directory: /
-      schedule: { interval: weekly }
-      groups:
-        saasbits: { patterns: ["saasbits", "saasbits-flask"] }
-  ```
-
-- **The product's CI** runs on that pull request: its own tests (with the `check_product` test) and
-  `flask saasbits check`. A green pull request is safe to merge; a red one says what an upgrade would break before
-  anything is deployed.
+Copy [docs/saasbits-upgrade.yml](saasbits-upgrade.yml) to `.github/workflows/` in the product's repository and set
+its three lines at the top: the requirements file, the test command and the Python version. Every week it looks
+for a newer saasbits release; when there is one it moves both pins, runs the product's tests (keep one that calls
+`check_product`) and opens a pull request whose title says whether they passed, with the release notes in it.
+Merge a green one; a red one shows what the upgrade would break before anything is deployed.
 
 ## Rolling back
 

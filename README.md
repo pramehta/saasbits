@@ -10,7 +10,7 @@ It also runs as a library inside one product's own Flask app (below: Two ways to
 **Status:** 1.0. The core service; products, plans with prices and entitlements; plan and billing pages with
 Stripe; View as for super admins; a console page per product and the product file; the OpenID Connect provider,
 the Flask client library `saasbits-flask` and an example app; families; the account importer; library mode
-(saasbits inside a product's own app). Install from PyPI: `pip install saasbits saasbits-flask`. Upgrading:
+(saasbits inside a product's own app). Install from a release tag on GitHub (docs/LIBRARY.md). Upgrading:
 [docs/VERSIONING.md](docs/VERSIONING.md).
 
 ## What it does
@@ -336,7 +336,8 @@ from saasbits_flask import connect
 connect(app, on_account_deleted=forget)  # SAASBITS_MODE=server (default) or SAASBITS_MODE=library
 ```
 
-Library mode in short: `pip install saasbits==<version> saasbits-flask==<version>` (the same version); set `SAASBITS_MODE=library`, `SAASBITS_PRODUCT`, `SAASBITS_EXTERNAL_URL` and `SAASBITS_DATABASE_URL` (its
+Library mode in short: install both `saasbits` and `saasbits-flask` from a release tag of this repository (the same
+tag; docs/LIBRARY.md has the two lines); set `SAASBITS_MODE=library`, `SAASBITS_PRODUCT`, `SAASBITS_EXTERNAL_URL` and `SAASBITS_DATABASE_URL` (its
 own database, or its own PostgreSQL schema; default a SQLite file in the instance folder); run
 `flask --app <product> saasbits db upgrade`. Every saasbits command runs that way (`make-super-admin`,
 `import-plans`, `import-accounts`, `export-accounts`, `products load`, `billing advance`, `prune`). Library mode
@@ -371,8 +372,9 @@ entitlements for its own product manifest. For a Flask app:
    browser is not sent through the product's stored sign-in request (its `state` belongs to the first browser);
    they see "Your email is confirmed. Continue to <app>", and the button goes there (without one: the first
    post-logout URI, else the redirect URI's origin + `/`). In the browser that signed up they go straight back.
-4. **In the product**, install `saasbits-flask` (`pip install saasbits-flask==<version>`, the same version as the
-   accounts server) and give it these settings:
+4. **In the product**, install `saasbits-flask` from the same release tag as the accounts server
+   (`saasbits-flask @ git+https://github.com/pramehta/saasbits.git@v<version>#subdirectory=clients/flask`) and give it
+   these settings:
 
    | Setting | Value |
    | --- | --- |

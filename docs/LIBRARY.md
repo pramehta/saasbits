@@ -30,9 +30,11 @@ way, and see exactly the same claims. Switching is a setting, `SAASBITS_MODE`.
 Pin both packages to the same exact version, in `requirements.txt`:
 
 ```text
-saasbits==1.0.0            # saasbits[postgres]==1.0.0 for PostgreSQL
-saasbits-flask==1.0.0
+saasbits @ git+https://github.com/pramehta/saasbits.git@v1.0.0
+saasbits-flask @ git+https://github.com/pramehta/saasbits.git@v1.0.0#subdirectory=clients/flask
 ```
+
+(PostgreSQL: `saasbits[postgres] @ git+https://...`.) The repository is public, so this needs no key or login.
 
 Then, after every install or upgrade, before the app starts: `flask --app <product> saasbits db upgrade` and
 `flask --app <product> saasbits check`. docs/VERSIONING.md explains upgrades and how to let your CI catch a
