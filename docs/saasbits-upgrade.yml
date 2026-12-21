@@ -4,7 +4,9 @@
 # that says whether they passed. Merge a green one; a red one shows what the upgrade would break, before any deploy.
 #
 # The tests run here, not in the product's CI: GitHub does not start other workflows for a pull request opened by
-# this workflow's own token.
+# this workflow's own token. The repository must allow it to open pull requests: Settings -> Actions -> General ->
+# "Allow GitHub Actions to create and approve pull requests" (or gh api -X PUT
+# repos/<owner>/<repo>/actions/permissions/workflow -F can_approve_pull_request_reviews=true).
 name: saasbits upgrade
 
 on:
@@ -38,7 +40,8 @@ jobs:
           branch="saasbits-$latest"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
           if [ -z "$current" ]; then echo "no saasbits pin in $REQUIREMENTS"; exit 1; fi
-          if [ "$latest" = "$current" ] || git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+          open=$(gh pr list --head "$branch" --state open --json number --jq length)
+          if [ "$latest" = "$current" ] || [ "$open" != "0" ]; then
             echo "up to date (or a pull request for $latest is already open)"; echo "go=no" >> "$GITHUB_OUTPUT"
           else
             echo "go=yes" >> "$GITHUB_OUTPUT"
@@ -53,8 +56,8 @@ jobs:
         run: |
           sed -i "s#pramehta/saasbits.git@${{ steps.v.outputs.current }}#pramehta/saasbits.git@${{ steps.v.outputs.latest }}#g" "$REQUIREMENTS"
           pip install -r "$REQUIREMENTS"
-          if $TESTS > tests.log 2>&1; then echo "result=passed" >> "$GITHUB_OUTPUT"; else echo "result=FAILED" >> "$GITHUB_OUTPUT"; fi
-          tail -40 tests.log
+          if $TESTS > "$RUNNER_TEMP/tests.log" 2>&1; then echo "result=passed" >> "$GITHUB_OUTPUT"; else echo "result=FAILED" >> "$GITHUB_OUTPUT"; fi
+          tail -40 "$RUNNER_TEMP/tests.log"
       - if: steps.v.outputs.go == 'yes'
         name: Open the pull request
         env:
@@ -62,18 +65,18 @@ jobs:
         run: |
           git config user.name "saasbits upgrade"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "${{ steps.v.outputs.branch }}"
-          git commit -am "saasbits ${{ steps.v.outputs.latest }} (from ${{ steps.v.outputs.current }})"
-          git push origin "${{ steps.v.outputs.branch }}"
+          git checkout -B "${{ steps.v.outputs.branch }}"
+          git commit -m "saasbits ${{ steps.v.outputs.latest }} (from ${{ steps.v.outputs.current }})" -- "$REQUIREMENTS"
+          git push --force origin "${{ steps.v.outputs.branch }}"   # a branch left by an earlier run is refreshed
           {
             echo "Tests with saasbits ${{ steps.v.outputs.latest }}: **${{ steps.t.outputs.result }}**"
             echo
             echo "After merging and deploying: \`flask saasbits db upgrade\`, then \`flask saasbits check\`."
             echo
             echo "<details><summary>Last lines of the test run</summary>"
-            echo; echo '```'; tail -40 tests.log; echo '```'; echo "</details>"
+            echo; echo '```'; tail -40 "$RUNNER_TEMP/tests.log"; echo '```'; echo "</details>"
             echo
             echo "## What changed in saasbits"
             gh release view "${{ steps.v.outputs.latest }}" -R pramehta/saasbits --json body --jq .body
-          } > body.md
-          gh pr create --title "saasbits ${{ steps.v.outputs.latest }} (tests ${{ steps.t.outputs.result }})" --body-file body.md
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --title "saasbits ${{ steps.v.outputs.latest }} (tests ${{ steps.t.outputs.result }})" --body-file "$RUNNER_TEMP/body.md"
