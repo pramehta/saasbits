@@ -246,6 +246,8 @@ class SaasbitsEmbedded:
             from .db import upgrade
 
             upgrade(self.store.engine)
+            if accounts.config.get("SAASBITS_PRODUCT_FILE"):  # the tables exist only now: apply the file at once
+                self.catalog.load_product_file(accounts.config["SAASBITS_PRODUCT_FILE"])
 
         # saasbits' pages, on the same origin under the accounts path
         app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {path: accounts})  # type: ignore[method-assign]

@@ -58,6 +58,8 @@ def register(app: Flask, oidc: bool = True) -> None:
     def db_upgrade(revision: str) -> None:
         """Create or bring the schema up to date."""
         upgrade(current_app.extensions["saasbits"].store.engine, revision)
+        if current_app.config.get("SAASBITS_PRODUCT_FILE"):  # a fresh database: the file couldn't be applied at start
+            current_app.extensions["saasbits"].catalog.load_product_file(current_app.config["SAASBITS_PRODUCT_FILE"])
         click.echo("database is up to date")
 
     @db.command("downgrade")

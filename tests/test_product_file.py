@@ -82,3 +82,30 @@ def test_export_round_trips(env, tmp_path):
     env.svc.catalog.register(CHAT)  # the free plan also gives a feature of another product this install has
     assert env.svc.catalog.load_product_file(path) is True
     assert set(ids) <= set(env.svc.catalog.plan_docs())
+
+
+def test_a_fresh_library_install_applies_the_product_file_on_first_start(tmp_path):
+    """With SAASBITS_AUTO_MIGRATE the tables appear during start-up, after create_app tried the file: it must still
+    be applied then, not only on the next start."""
+    from flask import Flask
+
+    from saasbits.embed import SaasbitsEmbedded
+    from saasbits.mail import MemoryMailer
+
+    path = _file(tmp_path, [FREE, PRO])
+    app = Flask("fresh")
+    app.config.update(
+        SECRET_KEY="k",
+        TESTING=True,
+        SAASBITS_PRODUCT="notes",
+        SAASBITS_DATABASE_URL=f"sqlite:///{tmp_path / 'fresh.db'}",
+        SAASBITS_AUTO_MIGRATE=True,
+        SAASBITS_PRODUCT_FILE=str(path),
+        SAASBITS_ACCOUNTS_CONFIG={"SAASBITS_MAILER": MemoryMailer(), "SAASBITS_ENV_FILE": "/nonexistent"},
+    )
+    ext = SaasbitsEmbedded(app)
+    try:
+        assert ext.catalog.product("notes") is not None
+        assert set(ext.catalog.plan_docs()) == {"free", "pro"}
+    finally:
+        ext.store.engine.dispose()

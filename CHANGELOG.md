@@ -5,6 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-21
+
+### Fixed
+- A fresh install applied its product file (`SAASBITS_PRODUCT_FILE`) only on its second start: at the first one the
+  tables did not exist yet when the file was read. Library mode with `SAASBITS_AUTO_MIGRATE` now applies it right
+  after migrating, and `saasbits db upgrade` applies it after creating the tables.
+
 ## [1.1.0] - 2026-12-21
 
 Sign-up protection built in. No database change; nothing to do to upgrade (both features are off until set).
