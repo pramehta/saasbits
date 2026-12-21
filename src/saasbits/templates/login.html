@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, google_button with context %}
+{% block title %}{{ _("families.child_login_title") if mode == "child" else _("auth.login_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  {% if families_on and not adult_name %}
+  <nav class="modes" aria-label="{{ _('families.login_modes') }}">
+    <a href="{{ url_for('auth.login', next=next or None) }}" {% if mode != "child" %}aria-current="page"{% endif %}>{{ _("families.mode_adult") }}</a>
+    <a href="{{ url_for('auth.login', mode='child', next=next or None) }}" {% if mode == "child" %}aria-current="page"{% endif %}>{{ _("families.mode_child") }}</a>
+  </nav>
+  {% endif %}
+  {% if mode == "child" and paused %}
+  <h1>{{ _("families.paused_title") }}</h1>
+  <p class="note">{{ _("families.paused_text") }}</p>
+  {% elif mode == "child" %}
+  <h1>{{ _("families.child_login_title") }}</h1>
+  {% if adult_name %}<p class="note">{{ _("families.signed_in_as_adult", name=adult_name) }}</p>{% endif %}
+  <p class="hint">{{ _("families.child_login_intro") }}</p>
+  <form method="post" action="{{ url_for('auth.login') }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="hidden" name="mode" value="child">
+    <label for="username">{{ _("families.username") }}</label>
+    <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="40" value="{{ username }}" {% if not username %}autofocus{% endif %}>
+    <label for="password">{{ _("auth.password") }}</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required {% if username %}autofocus{% endif %}>
+    <button type="submit" class="wide">{{ _("auth.login_button") }}</button>
+  </form>
+  <p class="hint">{{ _("families.child_forgot") }}</p>
+  {% if adult_name %}<p class="links"><a href="{{ continue_as }}">{{ _("families.continue_as", name=adult_name) }}</a></p>{% endif %}
+  {% else %}
+  <h1>{{ _("auth.login_title") }}</h1>
+  <form method="post" action="{{ url_for('auth.login') }}">
+    {{ csrf() }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="email">{{ _("auth.email") }}</label>
+    <input id="email" name="email" type="email" autocomplete="username" required value="{{ email }}" {% if not email %}autofocus{% endif %}>
+    <label for="password">{{ _("auth.password") }}</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required {% if email %}autofocus{% endif %}>
+    <button type="submit" class="wide">{{ _("auth.login_button") }}</button>
+  </form>
+  {{ google_button(next) }}
+  <p class="links">
+    <a href="{{ url_for('auth.forgot', next=next or None) }}">{{ _("auth.forgot_link") }}</a>
+    <a href="{{ url_for('auth.signup', next=next or None) }}">{{ _("auth.signup_link") }}</a>
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

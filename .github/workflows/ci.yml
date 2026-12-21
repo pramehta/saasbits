@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:  # the release workflow runs these same jobs on the tag
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -c constraints.txt -e '.[dev]'
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test-sqlite:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -c constraints.txt -e '.[dev]' -e clients/flask
+      - run: pytest
+
+  test-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saasbits
+          POSTGRES_PASSWORD: saasbits
+          POSTGRES_DB: saasbits_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saasbits"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SAASBITS_TEST_DATABASE_URL: postgresql+psycopg://saasbits:saasbits@localhost:5432/saasbits_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -c constraints.txt -e '.[dev,postgres]' -e clients/flask
+      - run: pytest
+
+  client-library:
+    # saasbits-flask on its own: installed without saasbits, tested against its fake provider
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -c constraints.txt './clients/flask[dev]'
+      - run: python -c "import importlib.util as u; assert u.find_spec('saasbits') is None"
+      - run: pytest clients/flask/tests

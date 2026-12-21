@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("auth.reset_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("auth.reset_title") }}</h1>
+  {% if bad %}
+    <p>{{ _("auth.reset_bad") }}</p>
+    <p class="links"><a href="{{ url_for('auth.forgot') }}">{{ _("auth.forgot_again") }}</a></p>
+  {% else %}
+    <p>{{ _("auth.reset_for", email=email) }}</p>
+    <form method="post">
+      {{ csrf() }}
+      <input type="hidden" name="username" value="{{ email }}" autocomplete="username">
+      <label for="password">{{ _("auth.new_password") }}</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128" autofocus>
+      <label for="again">{{ _("auth.new_password_again") }}</label>
+      <input id="again" name="again" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128">
+      <p class="hint">{{ _("auth.password_hint", n=min_pw) }}</p>
+      <button type="submit" class="wide">{{ _("auth.reset_button") }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kids' corner</h1>
+<p>Playing: {{ player.name }}{% if not is_child %} (a parent playing as {{ player.name }}){% endif %}.</p>
+<ul>
+  <li>Share notes {% if has("notes.share") %}(in your family's plan){% else %}(not in your family's plan){% endif %}</li>
+</ul>
+<form method="post" action="/kids"><label for="note">A note</label> <input id="note" name="note" maxlength="200"> <button type="submit">Save</button></form>
+<ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+{% endblock %}

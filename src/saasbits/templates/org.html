@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ org.name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>{{ org.name }}</h1>
+<p class="muted">
+  {{ _("org.your_role", role=_("role." ~ role)) }}
+  {% if seats_left is not none %} · {{ _("org.seats_line", used=org.seats - seats_left, seats=org.seats) }}{% endif %}
+  {% if org.status != "active" %}<span class="badge warn">{{ _("org.suspended") }}</span>{% endif %}
+</p>
+
+<section class="card" id="members">
+  <h2>{{ _("org.members") }}</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("org.col_member") }}</th><th scope="col">{{ _("org.col_role") }}</th><th scope="col">{{ _("org.col_group") }}</th><th scope="col">{{ _("org.col_actions") }}</th></tr></thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td>{{ m.name or m.email }}<br><span class="muted">{{ m.email }}</span></td>
+        <td>
+          {% if role == "owner" and not my_group %}
+            <form method="post" action="{{ url_for('orgs.member', org_id=org.id, user_id=m.id) }}" class="inline">
+              {{ csrf() }}<input type="hidden" name="action" value="role">
+              <label class="sr" for="role-{{ m.id }}">{{ _("org.col_role") }}</label>
+              <select id="role-{{ m.id }}" name="role">
+                {% for r in roles %}<option value="{{ r }}" {% if r == m.role %}selected{% endif %}>{{ _("role." ~ r) }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="small">{{ _("common.save") }}</button>
+            </form>
+          {% else %}{{ _("role." ~ m.role) }}{% endif %}
+        </td>
+        <td>
+          {% if not my_group and (role == "owner" or m.role == "member") %}
+            <form method="post" action="{{ url_for('orgs.member', org_id=org.id, user_id=m.id) }}" class="inline">
+              {{ csrf() }}<input type="hidden" name="action" value="group">
+              <label class="sr" for="group-{{ m.id }}">{{ _("org.col_group") }}</label>
+              <select id="group-{{ m.id }}" name="group_id">
+                <option value="">{{ _("org.no_group") }}</option>
+                {% for gr in groups %}<option value="{{ gr.id }}" {% if gr.id == m.group_id %}selected{% endif %}>{{ gr.name }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="small">{{ _("common.save") }}</button>
+            </form>
+          {% else %}{{ m.group_name or "" }}{% endif %}
+        </td>
+        <td>
+          {% if m.id != user.id and (role == "owner" or m.role == "member") %}
+            <form method="post" action="{{ url_for('orgs.member', org_id=org.id, user_id=m.id) }}" class="inline">
+              {{ csrf() }}<input type="hidden" name="action" value="remove">
+              <button type="submit" class="link danger">{{ _("org.remove") }}</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="card" id="invitations">
+  <h2>{{ _("org.invitations") }}</h2>
+  <form method="post" action="{{ url_for('orgs.invite', org_id=org.id) }}">
+    {{ csrf() }}
+    <label for="emails">{{ _("org.invite_emails") }}</label>
+    <textarea id="emails" name="emails" rows="3" required></textarea>
+    {% if not my_group %}
+      <div class="row">
+        <div>
+          <label for="inv-role">{{ _("org.col_role") }}</label>
+          <select id="inv-role" name="role">
+            <option value="member">{{ _("role.member") }}</option>
+            {% if role == "owner" %}<option value="admin">{{ _("role.admin") }}</option>{% endif %}
+          </select>
+        </div>
+        <div>
+          <label for="inv-group">{{ _("org.col_group") }}</label>
+          <select id="inv-group" name="group_id">
+            <option value="">{{ _("org.no_group") }}</option>
+            {% for gr in groups %}<option value="{{ gr.id }}">{{ gr.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+    {% endif %}
+    <button type="submit">{{ _("org.invite_button") }}</button>
+  </form>
+  {% if invites %}
+    <h3>{{ _("org.open_invitations") }}</h3>
+    <ul class="list">
+    {% for i in invites %}
+      <li>
+        <span>{{ i.email }} · {{ _("role." ~ i.role) }}{% if i.group_name %} · {{ i.group_name }}{% endif %}</span>
+        <span class="actions">
+          <form method="post" action="{{ url_for('orgs.invite_action', org_id=org.id, invite_id=i.id, action='resend') }}" class="inline">
+            {{ csrf() }}<button type="submit" class="link">{{ _("org.resend") }}</button>
+          </form>
+          <form method="post" action="{{ url_for('orgs.invite_action', org_id=org.id, invite_id=i.id, action='revoke') }}" class="inline">
+            {{ csrf() }}<button type="submit" class="link danger">{{ _("org.revoke") }}</button>
+          </form>
+        </span>
+      </li>
+    {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+{% if not my_group %}
+<section class="card" id="groups">
+  <h2>{{ _("org.groups") }}</h2>
+  {% if groups %}
+    <ul class="list">
+    {% for gr in groups %}
+      <li>
+        <span>{{ gr.name }} · {{ _("org.group_members", n=gr.members) }}</span>
+        <form method="post" action="{{ url_for('orgs.group_edit', org_id=org.id) }}" class="inline">
+          {{ csrf() }}<input type="hidden" name="drop" value="{{ gr.id }}">
+          <button type="submit" class="link danger">{{ _("org.remove") }}</button>
+        </form>
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}<p class="muted">{{ _("org.no_groups") }}</p>{% endif %}
+  <form method="post" action="{{ url_for('orgs.group_edit', org_id=org.id) }}">
+    {{ csrf() }}
+    <label for="group-name">{{ _("org.group_name") }}</label>
+    <input id="group-name" name="name" required maxlength="60">
+    <button type="submit">{{ _("org.add_group") }}</button>
+  </form>
+</section>
+{% endif %}
+
+{% if role == "owner" %}
+<section class="card" id="settings">
+  <h2>{{ _("org.settings") }}</h2>
+  <form method="post" action="{{ url_for('orgs.settings', org_id=org.id) }}">
+    {{ csrf() }}
+    <label for="org-name">{{ _("org.name") }}</label>
+    <input id="org-name" name="name" required maxlength="120" value="{{ org.name }}">
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+</section>
+
+<section class="card" id="log">
+  <h2>{{ _("org.log") }}</h2>
+  {% if log %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("admin.col_when") }}</th><th scope="col">{{ _("admin.col_event") }}</th><th scope="col">{{ _("admin.col_who") }}</th><th scope="col">{{ _("admin.col_detail") }}</th></tr></thead>
+    <tbody>
+    {% for r in log %}
+      <tr><td>{{ r.at.strftime("%Y-%m-%d %H:%M") }}</td><td><code>{{ r.event }}</code></td><td>{{ r.actor_email or "" }}{% if r.user_email and r.user_email != r.actor_email %} → {{ r.user_email }}{% endif %}</td><td>{{ r.detail or "" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">{{ _("admin.log_empty") }}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

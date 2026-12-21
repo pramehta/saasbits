@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("billing.title") }}{% endblock %}
+
+{% macro current_plan(c, org_id=None) %}
+  <p><strong>{{ c.plan.name if c.plan else _("billing.no_plan") }}</strong>
+  {% if c.billed and c.renews_at %}
+    · {{ _("billing.ends_on", date=c.renews_at.strftime("%Y-%m-%d")) if c.ending else _("billing.renews_on", date=c.renews_at.strftime("%Y-%m-%d")) }}
+  {% endif %}</p>
+  {% if c.billed %}
+  <div class="actions">
+    {% if c.ending %}
+      <form method="post" action="{{ url_for('billing.resume') }}">{{ csrf() }}{% if org_id %}<input type="hidden" name="org_id" value="{{ org_id }}">{% endif %}<button type="submit">{{ _("billing.resume") }}</button></form>
+    {% else %}
+      <form method="post" action="{{ url_for('billing.cancel') }}">{{ csrf() }}{% if org_id %}<input type="hidden" name="org_id" value="{{ org_id }}">{% endif %}<button type="submit" class="secondary">{{ _("billing.cancel") }}</button></form>
+    {% endif %}
+    <form method="post" action="{{ url_for('billing.manage') }}">{{ csrf() }}{% if org_id %}<input type="hidden" name="org_id" value="{{ org_id }}">{% endif %}<button type="submit" class="secondary">{{ _("billing.manage") }}</button></form>
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro plan_cards(plans, current_id, org_id=None) %}
+  {% if plans %}
+  <ul class="list">
+  {% for p in plans %}
+    <li>
+      <span>
+        <strong>{{ p.name }}</strong> · {{ _("billing.price_" ~ interval, price=p.price) }}
+        {% if p.trial_days %}<span class="badge">{{ _("billing.trial", days=p.trial_days) }}</span>{% endif %}
+        {% if p.includes %}<br><span class="muted">{{ _("billing.includes", plan=p.includes.name) if p.features else _("billing.includes_only", plan=p.includes.name) }}</span>{% endif %}
+        {% if p.features %}<br><span class="muted">{{ p.features | join(" · ") }}</span>{% endif %}
+      </span>
+      {% if p.id == current_id %}
+        <span class="badge">{{ _("billing.current") }}</span>
+      {% else %}
+        <form method="post" action="{{ url_for('billing.checkout') }}">
+          {{ csrf() }}
+          <input type="hidden" name="plan" value="{{ p.id }}">
+          <input type="hidden" name="interval" value="{{ interval }}">
+          {% if org_id %}<input type="hidden" name="org_id" value="{{ org_id }}">{% endif %}
+          <button type="submit">{{ _("billing.choose") }}</button>
+        </form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}
+    <p class="muted">{{ _("billing.none_offered") }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<h1>{{ _("billing.title") }}</h1>
+
+<nav class="tabs" aria-label="{{ _('billing.interval_label') }}">
+  {% for iv in intervals %}
+    <a href="{{ url_for('billing.page', interval=iv) }}"{% if iv == interval %} aria-current="page"{% endif %}>{{ _("billing.interval_" ~ iv) }}</a>
+  {% endfor %}
+</nav>
+
+<section class="card" id="mine">
+  <h2>{{ _("billing.your_plan") }}</h2>
+  {{ current_plan(me) }}
+  <h3>{{ _("billing.plans_for_you") }}</h3>
+  {{ plan_cards(offer.person, me.plan_id) }}
+</section>
+
+{% for o in orgs %}
+<section class="card" id="org-{{ o.id }}">
+  <h2>{{ _("billing.org_plan", org=o.name) }}</h2>
+  {{ current_plan(o.current, o.id) }}
+  <h3>{{ _("billing.plans_for_orgs") }}</h3>
+  {{ plan_cards(offer.organization, o.current.plan_id, o.id) }}
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saasbits"
+version = "1.0.0"
+description = "A standalone accounts service: sign-in, users, organizations, plans and entitlements, and an OpenID Connect provider."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Avina Trading, Inc." }]
+keywords = ["accounts", "authentication", "openid-connect", "flask", "saas", "billing", "subscriptions", "entitlements"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: Flask",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
+    "Topic :: Security",
+]
+dependencies = [  # upper bounds at the next major version; CI installs the exact versions in constraints.txt
+    "flask>=3.0,<4",
+    "sqlalchemy>=2.0,<3",
+    "alembic>=1.13,<2",
+    "argon2-cffi>=23.1,<26",
+    "itsdangerous>=2.1,<3",
+    "authlib>=1.9,<2",
+    "joserfc>=1.0,<2",
+    "cryptography>=42",  # no upper bound: majors come often, stay compatible, and carry security fixes
+]
+
+[project.scripts]
+saasbits = "saasbits.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/pramehta/saasbits"
+Documentation = "https://github.com/pramehta/saasbits#readme"
+Changelog = "https://github.com/pramehta/saasbits/blob/main/CHANGELOG.md"
+Issues = "https://github.com/pramehta/saasbits/issues"
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1,<4"]
+dev = ["pytest>=8,<10", "ruff>=0.5", "requests>=2.31,<3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+saasbits = ["content/*/*.json", "templates/*.html", "static/*", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "clients/flask/tests"]
+addopts = "-q"
+markers = ["smoke: starts real processes (saasbits and the example app); run with SAASBITS_SMOKE=1 pytest -m smoke"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "clients/flask/src", "clients/flask/tests", "examples/flask-app"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S603", "S310"]
+"clients/flask/tests/*" = ["S105", "S106", "S107"]
+"src/saasbits/migrations/*" = ["I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["saasbits", "saasbits_flask", "conftest", "app"]

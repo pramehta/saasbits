@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Not in your plan</h1>
+<p>This page needs something your account does not have yet ({{ why }}).</p>
+<p><a href="/refresh?next={{ request.path }}">I just upgraded: check again</a></p>
+{% endblock %}

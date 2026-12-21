@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("families.join_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("families.join_title") }}</h1>
+  {% if bad %}
+    <p>{{ _("msg.error_410") }}</p>
+  {% elif not user %}
+    <p>{{ _("families.join_intro", family=family.name, email=inv.email) }}</p>
+    {% set back = url_for('families.join', token=token) %}
+    <p class="links">
+      <a class="button" href="{{ url_for('auth.login', email=inv.email, next=back) }}">{{ _("auth.login_title") }}</a>
+      <a class="button secondary" href="{{ url_for('auth.signup', next=back) }}">{{ _("auth.signup_title") }}</a>
+    </p>
+  {% elif not mine %}
+    <p>{{ _("families.join_other_email", email=inv.email) }}</p>
+  {% elif taken %}
+    <p>{{ _("families.already_in_family") }}</p>
+  {% else %}
+    <p>{{ _("families.join_intro", family=family.name, email=inv.email) }}</p>
+    <form method="post" action="{{ url_for('families.join', token=token) }}">
+      {{ csrf() }}
+      <label class="check"><input type="checkbox" name="attest" value="1" required> {{ _("families.attest") }}</label>
+      <p class="hint">{{ _("families.attest_note") }}</p>
+      <button type="submit">{{ _("families.join_button") }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

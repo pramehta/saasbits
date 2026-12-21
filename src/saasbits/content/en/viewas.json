@@ -1,0 +1,11 @@
+{
+  "picker_label": "Super admin: view as",
+  "go": "View",
+  "guest": "Guest (signed out)",
+  "option_plan": "{name} plan",
+  "option_role": "{name} role",
+  "banner_role": "You are viewing {brand} as: {label}. It is your own account, with that role's features and limits; admin tools are off.",
+  "banner_person": "You are viewing {brand} as {label}. Read-only: nothing you do here changes their account.",
+  "back": "Back to super admin",
+  "read_only": "Read-only: you are viewing as another member, so nothing can be changed."
+}

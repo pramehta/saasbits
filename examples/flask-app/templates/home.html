@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Acme Notes</h1>
+{% if user %}
+  <p>Signed in as {{ user.email or user.name }}{% if is_child %} (player){% endif %}.</p>
+  <ul>
+    <li><a href="/share">Share notes</a> {% if has("notes.share") %}(in your plan){% else %}(not in your plan){% endif %}</li>
+    <li><a href="/editor">Editor tools</a> {% if role("editor") %}(you are an editor){% endif %}</li>
+    {% set per_month = limit("notes.per_month") %}
+    <li>Notes per month: {{ per_month if per_month is not none else "no limit" }}</li>
+  </ul>
+  <p><a href="/refresh?next=/">Check my plan again</a></p>
+{% else %}
+  <p><a href="/auth/login">Sign in</a> to write notes.</p>
+{% endif %}
+{% endblock %}

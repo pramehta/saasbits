@@ -1,0 +1,16 @@
+{
+  "skip_to_content": "Skip to content",
+  "nav_label": "Main",
+  "nav_account": "Account",
+  "nav_admin": "Admin",
+  "nav_sign_in": "Sign in",
+  "nav_sign_up": "Create account",
+  "nav_sign_out": "Sign out",
+  "footer_name": "{brand}",
+  "privacy": "Privacy",
+  "terms": "Terms",
+  "support": "Support",
+  "save": "Save",
+  "error_title": "Error {code}",
+  "go_home": "Go to the start page"
+}

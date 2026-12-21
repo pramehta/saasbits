@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("families.ask_parent_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("families.ask_parent_title") }}</h1>
+  <p>{{ _("families.ask_parent_text", client=client.name) }}</p>
+  <p><a href="{{ url_for('families.child_home') }}">{{ _("families.ask_parent_back") }}</a></p>
+</section>
+{% endblock %}

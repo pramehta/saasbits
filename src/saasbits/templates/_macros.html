@@ -1,0 +1,7 @@
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro google_button(next="") %}
+  {% if google_on %}
+    <div class="or"><span>{{ _("auth.or") }}</span></div>
+    <a class="button secondary wide" href="{{ url_for('google.start', next=next or None) }}">{{ _("auth.google") }}</a>
+  {% endif %}
+{% endmacro %}

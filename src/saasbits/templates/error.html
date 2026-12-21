@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("common.error_title", code=code) }}</h1>
+  <p>{{ message }}</p>
+  <p class="links"><a href="{{ url_for('home') }}">{{ _("common.go_home") }}</a></p>
+</section>
+{% endblock %}

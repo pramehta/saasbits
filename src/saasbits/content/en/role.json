@@ -1,0 +1,9 @@
+{
+  "owner": "Owner",
+  "admin": "Admin",
+  "group_admin": "Group admin",
+  "member": "Member",
+  "access_super_admin": "Super admin",
+  "access_admin": "Admin",
+  "access_user": "User"
+}

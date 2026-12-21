@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("org.invite_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("org.invite_title") }}</h1>
+  {% if bad %}
+    <p>{{ _("org.invite_bad") }}</p>
+  {% else %}
+    <p>{{ _("org.invite_text", org=org.name, role=_("role." ~ inv.role), email=inv.email) }}</p>
+    {% if mine %}
+      <form method="post">
+        {{ csrf() }}<button type="submit">{{ _("org.invite_accept") }}</button>
+      </form>
+    {% elif user %}
+      <p>{{ _("org.invite_other_account", email=inv.email) }}</p>
+    {% else %}
+      <p class="links">
+        <a class="button" href="{{ signup }}">{{ _("org.invite_signup") }}</a>
+        <a class="button secondary" href="{{ url_for('auth.login', email=inv.email, next=here) }}">{{ _("org.invite_login") }}</a>
+      </p>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

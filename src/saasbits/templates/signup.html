@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, google_button with context %}
+{% block title %}{{ _("auth.signup_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("auth.signup_title") }}</h1>
+  {% if closed %}
+    <p>{{ _("auth.invite_only_note") }}</p>
+    <p class="links"><a href="{{ url_for('auth.login', next=next or None) }}">{{ _("auth.login_link") }}</a></p>
+  {% else %}
+    {% if invite %}<p class="note">{{ _("auth.invited_note", email=invite.email) }}</p>{% endif %}
+    {% if family_invite %}<p class="note">{{ _("auth.invite_family_note", email=family_invite.email) }}</p>{% endif %}
+    <form method="post" action="{{ url_for('auth.signup') }}">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="name">{{ _("auth.name") }}</label>
+      <input id="name" name="name" autocomplete="name" maxlength="80" value="{{ form.name }}">
+      <label for="email">{{ _("auth.email") }}</label>
+      <input id="email" name="email" type="email" autocomplete="email" required value="{{ form.email }}" {% if invite or family_invite %}readonly{% endif %}>
+      <label for="password">{{ _("auth.password") }}</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128" aria-describedby="pw-hint">
+      <p id="pw-hint" class="hint">{{ _("auth.password_hint", n=min_pw) }}</p>
+      {{ captcha_html }}
+      <button type="submit" class="wide">{{ _("auth.signup_button") }}</button>
+    </form>
+    {{ google_button(next) }}
+    <p class="links"><a href="{{ url_for('auth.login', next=next or None) }}">{{ _("auth.login_link") }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

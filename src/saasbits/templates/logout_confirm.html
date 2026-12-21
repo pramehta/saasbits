@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("oidc.logout_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("oidc.logout_title") }}</h1>
+  <p>{% if client %}{{ _("oidc.logout_from_client", client=client.name) }}{% else %}{{ _("oidc.logout_question") }}{% endif %}</p>
+  <form method="post" action="{{ url_for('oidc.end_session_confirm') }}" class="row">
+    {{ csrf() }}
+    <button type="submit" name="decision" value="yes">{{ _("oidc.logout_yes") }}</button>
+    <button type="submit" name="decision" value="no" class="secondary">{{ _("oidc.logout_no") }}</button>
+  </form>
+</section>
+{% endblock %}

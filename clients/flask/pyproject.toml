@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saasbits-flask"
+version = "1.0.0"
+description = "Sign a Flask app's members in through saasbits (OpenID Connect), with their features, roles and limits."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Avina Trading, Inc." }]
+keywords = ["accounts", "authentication", "openid-connect", "flask", "saas", "billing", "subscriptions", "entitlements"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Framework :: Flask",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
+    "Topic :: Security",
+]
+dependencies = [
+    "flask>=3.0,<4",
+    "joserfc>=1.0,<2",
+]
+
+[project.urls]
+Homepage = "https://github.com/pramehta/saasbits"
+Documentation = "https://github.com/pramehta/saasbits#readme"
+Changelog = "https://github.com/pramehta/saasbits/blob/main/CHANGELOG.md"
+Issues = "https://github.com/pramehta/saasbits/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+saasbits_flask = ["py.typed"]

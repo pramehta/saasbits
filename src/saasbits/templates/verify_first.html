@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("oidc.verify_first_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("oidc.verify_first_title") }}</h1>
+  <p>{{ _("oidc.verify_first_text", client=client.name, email=user.email) }}</p>
+  <form method="post" action="{{ url_for('account.verify') }}">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ request.script_root ~ request.full_path }}"><button type="submit">{{ _("oidc.verify_first_button") }}</button>
+  </form>
+</section>
+{% endblock %}

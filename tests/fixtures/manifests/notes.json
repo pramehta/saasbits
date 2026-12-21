@@ -1,0 +1,10 @@
+{
+  "id": "notes",
+  "name": "Acme Notes",
+  "features": ["notes.basic", {"id": "notes.share", "label": "Share notes"}, "notes.export"],
+  "roles": [{"id": "editor", "label": "Editor"}],
+  "limits": {
+    "notes.per_month": {"kind": "number", "feature": "notes.basic"},
+    "regions": {"kind": "list", "values": ["EU", "US"]}
+  }
+}

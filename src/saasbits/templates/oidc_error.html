@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ _("oidc.error_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("oidc.error_title") }}</h1>
+  <p>{{ _("oidc.error_text") }}</p>
+  {% if error and not is_child %}
+  <details class="muted">
+    <summary>{{ _("oidc.error_details") }}</summary>
+    <p><small>{{ _("oidc.error_code", code=error) }}</small></p>
+  </details>
+  {% endif %}
+  <p class="links"><a href="{{ url_for('home') }}">{{ _("common.go_home") }}</a></p>
+</section>
+{% endblock %}

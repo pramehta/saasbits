@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acme Notes</title>
+<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.5}
+nav a,nav form{margin-right:1rem;display:inline}button{font:inherit}</style></head>
+<body>
+<nav>
+  <a href="/">Acme Notes</a>
+  {% if user %}
+    <span>{{ user.name or user.email }}</span>
+    {% if is_child %}<a href="/kids">Kids' corner</a>{% elif family %}<a href="/family">Family</a>{% endif %}
+    <form method="post" action="/auth/logout"><input type="hidden" name="saasbits_csrf" value="{{ saasbits_csrf() }}"><button type="submit">Sign out</button></form>
+  {% else %}
+    <a href="/auth/login">Sign in</a>
+  {% endif %}
+</nav>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

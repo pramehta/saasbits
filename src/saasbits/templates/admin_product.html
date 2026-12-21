@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ m.name }} · {{ _("admin.title") }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.page', tab='products') }}">{{ _("console.all_products") }}</a></p>
+<h1>{{ m.name }} <code>{{ m.id }}</code></h1>
+{% if m.description %}<p class="muted">{{ m.description }}</p>{% endif %}
+<nav class="tabs" aria-label="{{ m.name }}">
+  {% for v in views %}
+    <a href="{{ url_for('admin.product', product_id=m.id, view=v) }}" {% if v == view %}aria-current="page"{% endif %}>{{ _("console.view_" ~ v) }}</a>
+  {% endfor %}
+</nav>
+
+{% if view == "plans" %}
+<section class="card">
+  <div class="row spread"><h2>{{ _("console.view_plans") }}</h2>
+    <a class="button secondary" href="{{ url_for('admin.page', tab='plans', new=1) }}">{{ _("admin.plan_new") }}</a></div>
+  <p class="hint">{{ _("console.plans_hint") }}</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">{{ _("admin.plan") }}</th><th scope="col">{{ _("admin.plan_for") }}</th><th scope="col">{{ _("admin.tier") }}</th><th scope="col">{{ _("admin.price") }}</th><th scope="col">{{ _("admin.trial_days") }}</th></tr></thead>
+    <tbody>
+    {% for p in plans %}
+      <tr>
+        <td><a href="{{ url_for('admin.page', tab='plans', plan=p.id) }}">{{ p.name }}</a>{% if p.id == default_plan %} <span class="badge">{{ _("admin.plan_default") }}</span>{% endif %}{% if p.public %} <span class="badge">{{ _("admin.offered") }}</span>{% endif %}</td>
+        <td>{{ _("admin.for_" ~ p["for"]) }}</td>
+        <td>{{ resolved[p.id].tier or "" }}</td>
+        <td>{{ price_label(p) or _("console.no_price") }}</td>
+        <td>{{ p.trial_days or "" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">{{ _("console.no_plans_here") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% elif view == "roles" %}
+<section class="card">
+  <h2>{{ _("console.view_roles") }}</h2>
+  <p class="hint">{{ _("console.roles_hint") }}</p>
+  <h3>{{ _("console.platform") }}</h3>
+  <ul class="list"><li><span><code>{{ "super_admin" }}</code> · {{ _("console.super_admin_text") }}</span></li></ul>
+  <h3>{{ _("console.tiers") }}</h3>
+  <ul class="chips">{% for t in tiers %}<li><code>{{ t }}</code></li>{% endfor %}</ul>
+  <h3>{{ _("console.org_roles") }}</h3>
+  <ul class="chips">{% for r in ("owner", "admin", "group_admin", "member") %}<li><code>{{ r }}</code> {{ _("role." ~ r) }}</li>{% endfor %}</ul>
+  {% if families_on %}
+  <h3>{{ _("console.family_roles") }}</h3>
+  <ul class="chips">{% for r in ("parent", "child") %}<li><code>{{ r }}</code></li>{% endfor %}</ul>
+  {% endif %}
+  <h3>{{ _("console.product_roles") }}</h3>
+  {% if m.roles %}
+  <ul class="list">
+    {% for r in m.roles %}
+      <li><span><code>{{ r }}</code> {{ labels.role[r] if labels.role[r] != r else "" }}
+        · {{ _("console.granted_to", n=grants|selectattr("role", "equalto", r)|list|length) }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ _("console.grant_hint") }} <a href="{{ url_for('admin.page', tab='products') }}">{{ _("admin.role_grants") }}</a></p>
+  {% else %}
+    <p class="muted">{{ _("console.no_product_roles") }}</p>
+  {% endif %}
+</section>
+
+{% elif view == "features" %}
+<section class="card">
+  <h2>{{ _("admin.features") }}</h2>
+  <p class="hint">{{ _("console.features_hint") }}</p>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">{{ _("console.feature") }}</th>{% for p in plans %}<th scope="col">{{ p.name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for f in m.features %}
+      <tr><td>{% if labels.feature[f] != f %}{{ labels.feature[f] }} {% endif %}<code>{{ f }}</code></td>
+        {% for p in plans %}<td>{% if f in resolved[p.id].features.get(m.id, []) %}<span aria-label="{{ _('console.included') }}">✓</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if m.limits %}
+  <h3>{{ _("admin.limits") }}</h3>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">{{ _("console.limit") }}</th>{% for p in plans %}<th scope="col">{{ p.name }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for n in m.limits %}
+      <tr><td>{% if labels.limit[n] != n %}{{ labels.limit[n] }} {% endif %}<code>{{ n }}</code></td>
+        {% for p in plans %}{% set v = resolved[p.id].limits.get(m.id, {}).get(n) %}<td>{% if v is none %}<span class="muted">{{ _("console.unset") }}</span>{% elif v is sequence and v is not string %}{{ v|join(", ") }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+
+{% elif view == "payments" %}
+<section class="card">
+  <h2>{{ _("console.view_payments") }}</h2>
+  {% if billing_name == "stripe" %}
+    <p>{{ _("console.stripe_on") }}</p>
+  {% else %}
+    <p>{{ _("console.stripe_off", provider=billing_name or "none") }}</p>
+  {% endif %}
+  <ul class="list">
+    <li><span>{{ _("console.webhook") }}</span><code>{{ webhook_url }}</code></li>
+    <li><span>{{ _("console.webhook_events") }}</span><code>{{ webhook_events|join(", ") }}</code></li>
+    <li><span>{{ _("console.currencies") }}</span><span>{{ currencies|join(", ")|upper or _("console.none_yet") }}</span></li>
+  </ul>
+  <p class="hint">{{ _("console.payments_hint") }}</p>
+</section>
+
+{% elif view == "members" %}
+{% if library %}
+<section class="card">
+  <h2>{{ _("console.view_as_role") }}</h2>
+  <p class="hint">{{ _("console.view_as_role_hint") }}</p>
+  <form method="post" action="{{ url_for('admin.view_as') }}" class="row">
+    {{ csrf() }}<input type="hidden" name="next" value="/">
+    <div><label for="va">{{ _("console.role") }}</label>
+      <select id="va" name="as">{% for o in view_as_options %}<option value="{{ o.key }}">{{ _("viewas.guest") if o.kind == "guest" else _("viewas.option_" ~ o.kind, name=o.label) }}</option>{% endfor %}</select></div>
+    <button type="submit">{{ _("viewas.go") }}</button>
+  </form>
+</section>
+{% endif %}
+<section class="card">
+  <h2>{{ _("console.view_members") }}</h2>
+  <form method="get" class="row">
+    <input type="hidden" name="view" value="members">
+    <div><label for="q">{{ _("admin.search") }}</label><input id="q" name="q" value="{{ q }}"></div>
+    <button type="submit" class="secondary">{{ _("admin.search") }}</button>
+  </form>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">{{ _("console.member") }}</th><th scope="col">{{ _("admin.plan") }}</th><th scope="col"></th></tr></thead>
+    <tbody>
+    {% for row in members %}
+      <tr><td>{{ row.u.name or "" }} <span class="muted">{{ row.u.email or row.u.username or "" }}</span>{% if row.super %} <span class="badge">{{ "super_admin" }}</span>{% endif %}</td>
+        <td>{{ row.plan }}</td>
+        <td>{% if row.can_view %}
+          <form method="post" action="{{ url_for('admin.view_as') }}">{{ csrf() }}<input type="hidden" name="user" value="{{ row.u.id }}"><input type="hidden" name="next" value="/">
+            <button type="submit" class="secondary">{{ _("console.view_as_person") }}</button></form>
+        {% endif %}</td></tr>
+    {% else %}
+      <tr><td colspan="3" class="muted">{{ _("console.no_members") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if not library %}<p class="hint">{{ _("console.view_as_library_only") }}</p>{% endif %}
+</section>
+
+{% elif view == "install" %}
+<section class="card">
+  <h2>{{ _("console.view_install") }}</h2>
+  <p>{{ _("console.install_text", version=version) }}</p>
+  <pre class="code"><code>{{ install_requirements }}</code></pre>
+  <pre class="code"><code>{{ install_code }}</code></pre>
+  <p class="hint">{{ _("console.install_hint") }}</p>
+  <p><a class="button secondary" href="{{ url_for('admin.product_file', product_id=m.id) }}">{{ _("admin.product_file_export") }}</a></p>
+  <p class="hint">{{ _("console.export_hint") }}</p>
+</section>
+{% endif %}
+{% endblock %}

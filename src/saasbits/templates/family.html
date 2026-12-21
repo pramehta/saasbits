@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ family.name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+{% if back_to %}<p class="links back-to"><a href="{{ back_to.url }}">{{ _("families.back_to", client=back_to.name) }}</a></p>{% endif %}
+<h1>{{ family.name }}</h1>
+<p class="muted">{{ _("families.you_are_parent") }}</p>
+
+<section class="card" id="children">
+  <h2>{{ _("families.children") }}</h2>
+  {% if not children %}<p class="muted">{{ _("families.no_children") }}</p>{% endif %}
+  {% for ch in children %}
+  <details class="child" id="child-{{ ch.id }}">
+    <summary>{{ ch.name }} <span class="muted">· {{ ch.age_label }}
+      · {% if ch.status != "active" %}{{ _("families.status_paused") }}{% elif ch.has_login %}{{ _("families.login_status_on", username=ch.username) }}{% elif ch.username %}{{ _("families.login_status_off") }}{% else %}{{ _("families.login_status_none") }}{% endif %}</span></summary>
+    <div class="child-panel">
+      <h3>{{ _("families.profile_heading") }}</h3>
+      <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}">
+        {{ csrf() }}<input type="hidden" name="action" value="profile">
+        <div class="row">
+          <div><label for="name-{{ ch.id }}">{{ _("families.child_name") }}</label>
+            <input id="name-{{ ch.id }}" name="name" required maxlength="40" value="{{ ch.name }}"></div>
+          <div><label for="age-{{ ch.id }}">{{ _("families.age_group") }}</label>
+            <select id="age-{{ ch.id }}" name="age_group">
+              {% for a, label in age_groups %}<option value="{{ a }}" {% if a == ch.age_group %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+          <div><label for="year-{{ ch.id }}">{{ _("families.birth_year") }}</label>
+            <input id="year-{{ ch.id }}" name="birth_year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="{{ ch.birth_year or '' }}"></div>
+        </div>
+        <button type="submit">{{ _("common.save") }}</button>
+      </form>
+
+      <h3>{{ _("families.login_heading") }}</h3>
+      <p class="hint">{{ _("families.login_text") }}</p>
+      <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}">
+        {{ csrf() }}<input type="hidden" name="action" value="login">
+        <label for="user-{{ ch.id }}">{{ _("families.username") }}</label>
+        <input id="user-{{ ch.id }}" name="username" required maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" value="{{ ch.username or '' }}" aria-describedby="user-hint-{{ ch.id }}">
+        <p class="hint" id="user-hint-{{ ch.id }}">{{ _("families.username_rule") }}</p>
+        <div class="row">
+          <div><label for="pw-{{ ch.id }}">{{ _("families.child_password") }}</label>
+            <input id="pw-{{ ch.id }}" name="password" type="password" autocomplete="new-password" required minlength="{{ min_child_pw }}" maxlength="128"></div>
+          <div><label for="again-{{ ch.id }}">{{ _("auth.new_password_again") }}</label>
+            <input id="again-{{ ch.id }}" name="again" type="password" autocomplete="new-password" required minlength="{{ min_child_pw }}" maxlength="128"></div>
+        </div>
+        <p class="hint">{{ _("families.child_password_hint", n=min_child_pw) }}</p>
+        <button type="submit">{{ _("families.login_save") if ch.username else _("families.login_create") }}</button>
+      </form>
+      {% if ch.username %}
+      <div class="actions">
+        {% for act in (["login_off"] if ch.login_enabled else ["login_on"]) + ["login_remove"] %}
+        <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}" class="inline">
+          {{ csrf() }}<input type="hidden" name="action" value="{{ act }}">
+          <button type="submit" class="link{% if act == 'login_remove' %} danger{% endif %}">{{ _("families.action_" ~ act) }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if apps is not none %}
+      <h3>{{ _("families.apps_heading") }}</h3>
+      <p class="hint">{{ _("families.apps_text") }}</p>
+      {% set approved = ch.approvals | map(attribute="client_id") | list %}
+      {% if apps %}
+      <ul class="list">
+        {% for app in apps %}
+        <li><span>{{ app.name }}{% if app.id in approved %} <span class="badge ok">{{ _("families.app_is_approved") }}</span>{% endif %}</span>
+          <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="client_id" value="{{ app.id }}">
+            <button type="submit" name="action" value="{{ 'unapprove' if app.id in approved else 'approve' }}" class="link">{{ _("families.action_unapprove") if app.id in approved else _("families.action_approve") }}</button>
+          </form></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">{{ _("families.no_apps") }}</p>{% endif %}
+      {% endif %}
+
+      <h3>{{ _("families.data_heading") }}</h3>
+      <div class="actions">
+        <a href="{{ url_for('families.child_export', child_id=ch.id) }}">{{ _("families.export_button") }}</a>
+        <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}" class="inline">
+          {{ csrf() }}<input type="hidden" name="action" value="{{ 'pause' if ch.status == 'active' else 'resume' }}">
+          <button type="submit" class="link">{{ _("families.action_pause") if ch.status == "active" else _("families.action_resume") }}</button>
+        </form>
+      </div>
+      <form method="post" action="{{ url_for('families.child_action', child_id=ch.id) }}">
+        {{ csrf() }}<input type="hidden" name="action" value="remove">
+        <p class="hint">{{ _("families.remove_text", name=ch.name, word=delete_word) }}</p>
+        <label for="confirm-{{ ch.id }}">{{ _("account.delete_type", word=delete_word) }}</label>
+        <input id="confirm-{{ ch.id }}" name="confirm" required autocomplete="off">
+        <button type="submit" class="danger">{{ _("families.remove_button", name=ch.name) }}</button>
+      </form>
+    </div>
+  </details>
+  {% endfor %}
+
+  <h3>{{ _("families.add_child") }}</h3>
+  <p class="hint">{{ _("families.add_child_text") }}</p>
+  <form method="post" action="{{ url_for('families.child_add') }}">
+    {{ csrf() }}
+    <div class="row">
+      <div><label for="new-name">{{ _("families.child_name") }}</label>
+        <input id="new-name" name="name" required maxlength="40" autocomplete="off"></div>
+      <div><label for="new-age">{{ _("families.age_group") }}</label>
+        <select id="new-age" name="age_group" required>
+          {% for a, label in age_groups %}<option value="{{ a }}">{{ label }}</option>{% endfor %}
+        </select></div>
+      <div><label for="new-year">{{ _("families.birth_year_optional") }}</label>
+        <input id="new-year" name="birth_year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="{{ this_year - 8 }}"></div>
+    </div>
+    <button type="submit">{{ _("families.add_child_button") }}</button>
+  </form>
+</section>
+
+<section class="card" id="parents">
+  <h2>{{ _("families.parents") }}</h2>
+  <ul class="list">
+    {% for p in parents %}
+    <li><span>{{ p.name or p.email }}{% if p.name %} <span class="muted">{{ p.email }}</span>{% endif %}</span>
+      {% if p.id != user.id %}
+      <form method="post" action="{{ url_for('families.parent_remove', user_id=p.id) }}" class="inline">
+        {{ csrf() }}<button type="submit" class="link danger">{{ _("org.remove") }}</button>
+      </form>
+      {% endif %}</li>
+    {% endfor %}
+  </ul>
+  <h3>{{ _("families.invite_heading") }}</h3>
+  <form method="post" action="{{ url_for('families.invite') }}">
+    {{ csrf() }}
+    <label for="invite-email">{{ _("auth.email") }}</label>
+    <input id="invite-email" name="email" type="email" required autocomplete="off">
+    <button type="submit">{{ _("families.invite_button") }}</button>
+  </form>
+  {% if invites %}
+  <h3>{{ _("org.open_invitations") }}</h3>
+  <ul class="list">
+    {% for i in invites %}
+    <li><span>{{ i.email }}</span>
+      <form method="post" action="{{ url_for('families.invite_cancel', invite_id=i.id) }}" class="inline">
+        {{ csrf() }}<button type="submit" class="link danger">{{ _("families.invite_cancel") }}</button>
+      </form></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <form method="post" action="{{ url_for('families.leave') }}">
+    {{ csrf() }}<button type="submit" class="secondary">{{ _("families.leave_button") }}</button>
+  </form>
+</section>
+
+<section class="card" id="settings">
+  <h2>{{ _("families.settings") }}</h2>
+  <form method="post" action="{{ url_for('families.rename') }}">
+    {{ csrf() }}
+    <label for="family-name">{{ _("families.family_name") }}</label>
+    <input id="family-name" name="name" required maxlength="80" value="{{ family.name }}">
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+  <p class="hint">{{ _("families.privacy_note") }}</p>
+</section>
+{% endblock %}

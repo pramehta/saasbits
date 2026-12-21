@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("oidc.consent_title", client=client.name) }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("oidc.consent_title", client=client.name) }}</h1>
+  <p>{{ _("oidc.consent_intro", client=client.name, email=user.email) }}</p>
+  <ul class="consent">
+    {% for item in items %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  <p class="hint">{{ _("oidc.consent_note", client=client.name) }}</p>
+  <form method="post" action="{{ action }}" class="row">
+    {{ csrf() }}
+    <button type="submit" name="decision" value="allow">{{ _("oidc.consent_allow") }}</button>
+    <button type="submit" name="decision" value="deny" class="secondary">{{ _("oidc.consent_deny") }}</button>
+  </form>
+</section>
+{% endblock %}

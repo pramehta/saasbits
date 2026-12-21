@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Family corner</h1>
+{% if family and family.role == "parent" %}
+  <p>Choose who is playing on this device. Each child's notes are kept under their own account.</p>
+  <ul>
+  {% for c in children %}
+    <li>{{ c.name }} ({{ c.age_group }}){% if c.paused %} (paused){% else %}
+      <form method="post" action="/play/{{ c.sub }}" style="display:inline"><button type="submit">Play as {{ c.name }}</button></form>{% endif %}
+      {% if c.has_login %}(has their own sign-in){% endif %}</li>
+  {% else %}
+    <li>No children yet: add them on your <a href="{{ saasbits_family_page_url() }}">family page</a>.</li>
+  {% endfor %}
+  </ul>
+  {% if player %}<form method="post" action="/play/stop"><button type="submit">Stop playing as {{ player.name }}</button></form>{% endif %}
+{% else %}
+  <p>You are not a parent of a family.</p>
+{% endif %}
+{% endblock %}

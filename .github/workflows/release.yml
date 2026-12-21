@@ -1,0 +1,81 @@
+name: Release
+
+# Push a tag vX.Y.Z to release: checks, the full CI on both databases, both packages built and checked, published
+# to PyPI (trusted publishing: no token is stored anywhere) and a GitHub release from the changelog entry.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag, every version string and the changelog agree
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "^version = \"$v\"" pyproject.toml
+          grep -q "^version = \"$v\"" clients/flask/pyproject.toml
+          grep -q "^__version__ = \"$v\"" src/saasbits/__init__.py
+          grep -q "^__version__ = \"$v\"" clients/flask/src/saasbits_flask/__init__.py
+          grep -q "^## \[$v\]" CHANGELOG.md
+
+  ci:
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build --outdir dist .
+      - run: python -m build --outdir dist clients/flask
+      - run: twine check --strict dist/*
+      - name: The built packages install and import together
+        run: |
+          python -m venv /tmp/try && /tmp/try/bin/pip install dist/*.whl
+          /tmp/try/bin/python -c "import saasbits, saasbits_flask; assert saasbits.__version__ == saasbits_flask.__version__"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Release notes from the changelog entry
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on {print}' CHANGELOG.md > notes.md
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "saasbits $GITHUB_REF_NAME" --notes-file notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ brand.name }}{% endblock %} · {{ brand.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='saasbits.css') }}">
+  <link rel="stylesheet" href="{{ url_for('brand_css') }}">
+  {% for href in stylesheet_urls %}<link rel="stylesheet" href="{{ href }}">
+  {% endfor %}{% for src in script_urls %}<script src="{{ src }}" defer></script>
+  {% endfor %}{% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a class="skip" href="#main">{{ _("common.skip_to_content") }}</a>
+{% block header %}
+<header class="top">
+  <a class="brand" href="{{ url_for('home') }}">
+    {% if brand.logo %}<img src="{{ brand.logo }}" alt="" width="28" height="28">{% endif %}
+    <span>{{ brand.name }}</span>
+  </a>
+  <nav aria-label="{{ _('common.nav_label') }}">
+    {% if user %}
+      {% if is_child %}
+      <a href="{{ url_for('families.child_home') }}">{{ _("families.nav_child") }}</a>
+      {% else %}
+      <a href="{{ url_for('account.page') }}">{{ _("common.nav_account") }}</a>
+      <a href="{{ url_for('billing.page') }}">{{ _("billing.nav") }}</a>
+      {% if families_on %}<a href="{{ url_for('families.page') }}">{{ _("families.nav_family") }}</a>{% endif %}
+      {% endif %}
+      {% if is_super_admin %}<a href="{{ url_for('admin.page') }}">{{ _("common.nav_admin") }}</a>{% endif %}
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="link" type="submit">{{ _("common.nav_sign_out") }}</button>
+      </form>
+    {% else %}
+      {%- set nav_next = next if next is defined and next else None %}
+      {%- set nav_mode = "child" if mode is defined and mode == "child" else None %}
+      <a href="{{ url_for('auth.login', next=nav_next, mode=nav_mode) }}">{{ _("common.nav_sign_in") }}</a>
+      <a href="{{ url_for('auth.signup', next=nav_next) }}">{{ _("common.nav_sign_up") }}</a>
+    {% endif %}
+  </nav>
+</header>
+{% endblock %}
+<main id="main" class="{% block main_class %}narrow{% endblock %}">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes" role="status" aria-live="polite">
+        {% for cat, m in messages %}<p class="flash {{ cat }}">{{ m }}</p>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% block footer %}
+<footer class="foot">
+  <span>{{ _("common.footer_name", brand=brand.name) }}</span>
+  {% if brand.privacy %}<a href="{{ brand.privacy }}">{{ _("common.privacy") }}</a>{% endif %}
+  {% if brand.terms %}<a href="{{ brand.terms }}">{{ _("common.terms") }}</a>{% endif %}
+  {% if brand.support %}<a href="mailto:{{ brand.support }}">{{ _("common.support") }}</a>{% endif %}
+</footer>
+{% endblock %}
+</body>
+</html>

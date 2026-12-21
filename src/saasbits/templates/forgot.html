@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("auth.forgot_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("auth.forgot_title") }}</h1>
+  {% if sent %}
+    <p>{{ _("auth.forgot_sent") }}</p>
+  {% else %}
+    <p>{{ _("auth.forgot_intro") }}</p>
+    <form method="post" action="{{ url_for('auth.forgot') }}">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label for="email">{{ _("auth.email") }}</label>
+      <input id="email" name="email" type="email" autocomplete="email" required autofocus>
+      {{ captcha_html }}
+      <button type="submit" class="wide">{{ _("auth.forgot_button") }}</button>
+    </form>
+  {% endif %}
+  <p class="links"><a href="{{ url_for('auth.login', next=next or None) }}">{{ _("auth.login_link") }}</a></p>
+</section>
+{% endblock %}

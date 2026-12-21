@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("families.new_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  {% if back_to %}<p class="links back-to"><a href="{{ back_to.url }}">{{ _("families.back_to", client=back_to.name) }}</a></p>{% endif %}
+  <h1>{{ _("families.new_title") }}</h1>
+  <p>{{ _("families.new_intro") }}</p>
+  {% if not verified %}
+    <p class="note">{{ _("families.verify_first") }}</p>
+    <p><a href="{{ url_for('account.page') }}#profile">{{ _("families.go_verify") }}</a></p>
+  {% else %}
+  <form method="post" action="{{ url_for('families.create') }}">
+    {{ csrf() }}
+    <label for="family-name">{{ _("families.family_name") }}</label>
+    <input id="family-name" name="name" required maxlength="80" aria-describedby="family-name-hint">
+    <p class="hint" id="family-name-hint">{{ _("families.family_name_hint") }}</p>
+    <label class="check"><input type="checkbox" name="attest" value="1" required> {{ _("families.attest") }}</label>
+    <p class="hint">{{ _("families.attest_note") }}</p>
+    <button type="submit">{{ _("families.create_button") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

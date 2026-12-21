@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("account.title") }}{% endblock %}
+{% block content %}
+<h1>{{ _("account.title") }}</h1>
+<p class="muted">{{ user.email }} · <span class="badge {{ access_type }}">{{ _("role.access_" ~ access_type) }}</span></p>
+
+<section class="card" id="profile">
+  <h2>{{ _("account.profile") }}</h2>
+  <form method="post" action="{{ url_for('account.profile') }}">
+    {{ csrf() }}
+    <label for="name">{{ _("auth.name") }}</label>
+    <input id="name" name="name" autocomplete="name" maxlength="80" value="{{ user.name }}">
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+  <p>
+    {% if user.email_verified_at %}
+      {{ _("account.email_verified", email=user.email) }}
+    {% else %}
+      {{ _("account.email_unverified", email=user.email) }}
+      <form method="post" action="{{ url_for('account.verify') }}" class="inline">
+        {{ csrf() }}<button type="submit" class="link">{{ _("account.send_verify") }}</button>
+      </form>
+    {% endif %}
+  </p>
+</section>
+
+<section class="card" id="security">
+  <h2>{{ _("account.security") }}</h2>
+  <h3>{{ _("account.password_heading") if has_password else _("account.set_password_heading") }}</h3>
+  <form method="post" action="{{ url_for('account.password') }}">
+    {{ csrf() }}
+    <input type="hidden" name="username" value="{{ user.email }}" autocomplete="username">
+    {% if has_password %}
+      <label for="current">{{ _("account.current_password") }}</label>
+      <input id="current" name="current" type="password" autocomplete="current-password" required>
+    {% endif %}
+    <label for="password">{{ _("auth.new_password") }}</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128">
+    <label for="again">{{ _("auth.new_password_again") }}</label>
+    <input id="again" name="again" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128">
+    <p class="hint">{{ _("auth.password_hint", n=min_pw) }}</p>
+    <button type="submit">{{ _("account.change_password") }}</button>
+  </form>
+  <h3>{{ _("account.sessions_heading") }}</h3>
+  <p>{{ _("account.sessions_text") }}</p>
+  <form method="post" action="{{ url_for('account.sessions') }}">
+    {{ csrf() }}<button type="submit" class="secondary">{{ _("account.sessions_button") }}</button>
+  </form>
+  {% if user.google_sub %}<p class="muted">{{ _("account.google_linked") }}</p>{% endif %}
+</section>
+
+<section class="card" id="organizations">
+  <h2>{{ _("account.organizations") }}</h2>
+  {% if orgs %}
+    <ul class="list">
+    {% for o in orgs %}
+      <li>
+        <span><strong>{{ o.name }}</strong> · {{ _("role." ~ o.role) }}{% if o.group_name %} · {{ o.group_name }}{% endif %}
+          {% if o.status != "active" %}<span class="badge warn">{{ _("org.suspended") }}</span>{% endif %}</span>
+        <span class="actions">
+          {% if o.role != "member" or is_super_admin %}<a href="{{ url_for('orgs.console', org_id=o.id) }}">{{ _("account.open_console") }}</a>{% endif %}
+          <form method="post" action="{{ url_for('account.leave', org_id=o.id) }}" class="inline">
+            {{ csrf() }}<button type="submit" class="link">{{ _("account.leave") }}</button>
+          </form>
+        </span>
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{{ _("account.no_orgs") }}</p>
+  {% endif %}
+  {% if can_create_org %}<p><a class="button secondary" href="{{ url_for('orgs.create') }}">{{ _("account.new_org") }}</a></p>{% endif %}
+</section>
+
+{% if families_on %}
+<section class="card" id="family">
+  <h2>{{ _("families.account_heading") }}</h2>
+  {% if family %}
+    <p>{{ _("families.account_member", family=family.family_name) }}</p>
+    <p><a class="button secondary" href="{{ url_for('families.page') }}">{{ _("families.account_open") }}</a></p>
+  {% else %}
+    <p class="muted">{{ _("families.account_none") }}</p>
+    <p><a class="button secondary" href="{{ url_for('families.page') }}">{{ _("families.new_title") }}</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card" id="data">
+  <h2>{{ _("account.data") }}</h2>
+  <p>{{ _("account.export_text") }}</p>
+  <p><a class="button secondary" href="{{ url_for('account.export') }}">{{ _("account.export_button") }}</a></p>
+</section>
+
+<section class="card danger" id="delete">
+  <h2>{{ _("account.delete_heading") }}</h2>
+  <p>{{ _("account.delete_text", word=delete_word) }}</p>
+  <form method="post" action="{{ url_for('account.delete') }}">
+    {{ csrf() }}
+    {% if has_password %}
+      <label for="del-current">{{ _("account.current_password") }}</label>
+      <input id="del-current" name="current" type="password" autocomplete="current-password" required>
+    {% endif %}
+    <label for="confirm">{{ _("account.delete_type", word=delete_word) }}</label>
+    <input id="confirm" name="confirm" required autocomplete="off">
+    <button type="submit" class="danger">{{ _("account.delete_button") }}</button>
+  </form>
+</section>
+{% endblock %}

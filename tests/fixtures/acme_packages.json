@@ -1,0 +1,26 @@
+{
+  "_about": "A neutral example of the common \"packages\" file shape, for the importer's tests.",
+  "features": ["notes.basic", "notes.share", "notes.export", "reports", "team.console", "garden", "garden.north", "garden.world"],
+  "packages": {
+    "free": {"for": "person", "tier": "free", "features": ["notes.basic", "reports", "garden"],
+             "markets": ["N1"], "instruments": ["book"],
+             "limits": {"reports": {"runs_per_day": 2, "formats": ["pdf"]}, "garden": {"plots": 1}}},
+    "pro": {"for": "person", "tier": "pro", "includes": "free", "features": ["notes.share", "notes.export", "garden.north"],
+            "markets": ["north"], "instruments": ["book", "video"],
+            "limits": {"reports": {"runs_per_day": 10, "formats": ["pdf", "csv"]}, "garden": {"plots": 5}}},
+    "elite": {"for": "person", "tier": "elite", "includes": "pro", "features": ["garden.world"],
+              "markets": ["*"], "instruments": ["*"],
+              "limits": {"reports": {"runs_per_day": 50}}},
+    "classroom": {"for": "organization", "tier": "pro", "includes": "free", "features": ["team.console"],
+                  "markets": ["S1"], "instruments": ["audio"], "seats": 30,
+                  "limits": {"reports": {"runs_per_day": 4, "formats": ["xls"]}}},
+    "company": {"for": "organization", "tier": "pro", "includes": "pro", "features": ["team.console"],
+                "markets": [], "instruments": []}
+  },
+  "pages": {"notes_page": "notes.basic", "report_page": "reports"},
+  "markets": {
+    "instruments": ["book", "video", "audio"],
+    "regions": {"north": ["N1", "N2"], "south": ["S1", "S2"]},
+    "exchanges": {"N1": {"name": "North One"}, "N2": {"name": "North Two"}, "S1": {"name": "South One"}, "S2": {"name": "South Two"}}
+  }
+}

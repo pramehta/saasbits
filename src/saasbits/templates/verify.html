@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("auth.verify_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("auth.verify_title") }}</h1>
+  {% if bad %}
+    <p>{{ _("auth.verify_bad") }}</p>
+    <p class="links"><a href="{{ url_for('auth.login', next=next or None) }}">{{ _("auth.login_link") }}</a></p>
+  {% else %}
+    <p>{{ _("auth.verify_for", email=email) }}</p>
+    {% if has_password %}
+      <h2>{{ _("auth.verify_signin_heading") }}</h2>
+      <p>{{ _("auth.verify_signin_intro") }}</p>
+      <form method="post">
+        {{ csrf() }}
+        <input type="hidden" name="action" value="signin">
+        <input type="hidden" name="username" value="{{ email }}" autocomplete="username">
+        <label for="current">{{ _("auth.password") }}</label>
+        <input id="current" name="password" type="password" autocomplete="current-password" required maxlength="512">
+        <button type="submit" class="wide">{{ _("auth.verify_signin_button") }}</button>
+      </form>
+    {% endif %}
+    <h2>{{ _("auth.verify_new_heading") }}</h2>
+    <p>{{ _("auth.verify_new_intro") }}</p>
+    <form method="post">
+      {{ csrf() }}
+      <input type="hidden" name="action" value="new">
+      <label for="password">{{ _("auth.new_password") }}</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128">
+      <label for="again">{{ _("auth.new_password_again") }}</label>
+      <input id="again" name="again" type="password" autocomplete="new-password" required minlength="{{ min_pw }}" maxlength="128">
+      <p class="hint">{{ _("auth.password_hint", n=min_pw) }}</p>
+      <button type="submit" class="wide secondary">{{ _("auth.verify_new_button") }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

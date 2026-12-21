@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("families.child_home_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  {% if back_to %}<p class="links back-to"><a href="{{ back_to.url }}">{{ _("families.back_to", client=back_to.name) }}</a></p>{% endif %}
+  <h1>{{ _("families.child_hello", name=user.name) }}</h1>
+  {% if family_name %}<p class="muted">{{ _("families.child_family", family=family_name) }}</p>{% endif %}
+  <p>{{ _("families.child_home_text") }}</p>
+  <form method="post" action="{{ url_for('auth.logout') }}">
+    {{ csrf() }}<button type="submit" class="secondary">{{ _("common.nav_sign_out") }}</button>
+  </form>
+</section>
+{% endblock %}

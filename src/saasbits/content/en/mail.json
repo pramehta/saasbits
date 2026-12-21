@@ -1,0 +1,19 @@
+{
+  "footer": "{brand}\nYou received this because of an action on your {brand} account. If it was not you, you can ignore this message.",
+  "verify_subject": "Confirm your email for {brand}",
+  "verify_body": "Hello,\n\nPlease confirm your email address by opening this link:\n{link}\n\nThe link works once, for {days} days.",
+  "account_exists_subject": "You already have a {brand} account",
+  "account_exists_body": "Hello,\n\nSomeone tried to create a {brand} account with this address, which already has one.\n\nSign in: {login}\nForgot your password? {forgot}",
+  "reset_subject": "Reset your {brand} password",
+  "reset_body": "Hello,\n\nTo choose a new password, open this link:\n{link}\n\nThe link works once, for {minutes} minutes. If you did not ask for it, you can ignore this message; your password stays the same.",
+  "password_changed_subject": "Your {brand} password was changed",
+  "password_changed_body": "Hello,\n\nThe password of your {brand} account was just changed, and every other session was signed out.\n\nIf this was not you, reset your password at once.",
+  "invite_subject": "Your invitation on {brand}",
+  "invite_body": "Hello,\n\nYou are invited to join an organization on {brand}.\n\nOrganization: {org}\nInvited by: {by}\n\nOpen this link to accept:\n{link}\n\nThe invitation works for {days} days. If you did not expect it, you can ignore this message. {brand} never asks for your password in an invitation.",
+  "site_invite_subject": "Your invitation to {brand}",
+  "site_invite_body": "Hello,\n\nYou are invited to create a {brand} account with this email address.\n\nOpen this link to start:\n{link}\n\nThe invitation works once, for {days} days.",
+  "org_owner_subject": "You now own {org}",
+  "org_owner_body": "Hello,\n\nYou are now the owner of {org} on {brand}.\n\nManage it here:\n{link}",
+  "family_invite_subject": "Your family invitation on {brand}",
+  "family_invite_body": "Hello,\n\nYou are invited to join a family on {brand} as a parent or guardian.\n\nFamily: {family}\nInvited by: {by}\n\nOpen this link to accept:\n{link}\n\nThe invitation works for {days} days. If you did not expect it, you can ignore this message."
+}

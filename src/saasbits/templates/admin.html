@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ _("admin.title") }}{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>{{ _("admin.title") }}</h1>
+<nav class="tabs" aria-label="{{ _('admin.title') }}">
+  {% for t in tabs %}
+    {% if t != "invites" or invite_only or tab == "invites" %}
+      <a href="{{ url_for('admin.page', tab=t) }}" {% if t == tab %}aria-current="page"{% endif %}>{{ _("admin.tab_" ~ t) }}</a>
+    {% endif %}
+  {% endfor %}
+</nav>
+
+{% if tab == "users" %}
+<section class="card">
+  <form method="get" class="row" role="search">
+    <input type="hidden" name="tab" value="users">
+    <label class="sr" for="q">{{ _("admin.search") }}</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="{{ _('admin.search_users') }}">
+    <button type="submit" class="secondary">{{ _("admin.search") }}</button>
+  </form>
+  <p class="muted">{{ _("admin.users_total", n=total) }}</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("admin.col_user") }}</th><th scope="col">{{ _("admin.col_access") }}</th><th scope="col">{{ _("admin.col_status") }}</th><th scope="col">{{ _("admin.col_last_login") }}</th><th scope="col">{{ _("org.col_actions") }}</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>{{ u.name or "" }}<br>{% if u.kind == "child" %}<span class="badge">{{ _("families.admin_child") }}</span>{% if u.username %} <span class="muted">{{ u.username }}</span>{% endif %}{% else %}<span class="muted">{{ u.email }}</span>{% if not u.email_verified_at %} <span class="badge">{{ _("admin.unverified") }}</span>{% endif %}{% endif %}</td>
+        <td><span class="um-role {{ u.access }}">{{ _("role.access_" ~ u.access) }}</span></td>
+        <td>{{ _("admin.status_" ~ u.status) }}</td>
+        <td>{{ u.last_login_at.strftime("%Y-%m-%d") if u.last_login_at else "" }}</td>
+        <td class="actions">
+          {% if u.id != user.id %}
+            {% for act in (["disable"] if u.status == "active" else ["enable"]) + ([] if u.kind == "child" else (["unsuper"] if u.is_super_admin else ["super"]) + (["reset"] if u.status == "active" else [])) %}
+              <form method="post" action="{{ url_for('admin.user', user_id=u.id) }}" class="inline">
+                {{ csrf() }}<input type="hidden" name="action" value="{{ act }}"><input type="hidden" name="q" value="{{ q }}">
+                <button type="submit" class="link">{{ _("admin.action_" ~ act) }}</button>
+              </form>
+            {% endfor %}
+            {% if u.from_config %}<span class="muted">{{ _("admin.super_from_config") }}</span>{% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% elif tab == "orgs" %}
+<section class="card">
+  <h2>{{ _("admin.new_org") }}</h2>
+  <form method="post" action="{{ url_for('admin.org') }}">
+    {{ csrf() }}
+    <div class="row">
+      <div><label for="o-name">{{ _("org.name") }}</label><input id="o-name" name="name" required maxlength="120"></div>
+      <div><label for="o-owner">{{ _("admin.owner_email") }}</label><input id="o-owner" name="owner" type="email" required></div>
+      <div><label for="o-seats">{{ _("admin.seats") }}</label><input id="o-seats" name="seats" type="number" min="1" placeholder="{{ _('admin.seats_none') }}"></div>
+    </div>
+    <button type="submit">{{ _("org.create_button") }}</button>
+  </form>
+</section>
+<section class="card">
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("org.name") }}</th><th scope="col">{{ _("org.members") }}</th><th scope="col">{{ _("admin.seats") }}</th><th scope="col">{{ _("admin.col_status") }}</th><th scope="col">{{ _("org.col_actions") }}</th></tr></thead>
+    <tbody>
+    {% for o in orgs %}
+      <tr>
+        <td><a href="{{ url_for('orgs.console', org_id=o.id) }}">{{ o.name }}</a></td>
+        <td>{{ o.members }}</td>
+        <td colspan="3">
+          <form method="post" action="{{ url_for('admin.org') }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="name" value="{{ o.name }}">
+            <label class="sr" for="s-{{ o.id }}">{{ _("admin.seats") }}</label>
+            <input id="s-{{ o.id }}" name="seats" type="number" min="1" class="short" value="{{ o.seats or '' }}" placeholder="{{ _('admin.seats_none') }}">
+            <label><input type="checkbox" name="suspended" value="1" {% if o.status != "active" %}checked{% endif %}> {{ _("org.suspended") }}</label>
+            <button type="submit" class="small">{{ _("common.save") }}</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">{{ _("admin.no_orgs") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% elif tab == "invites" %}
+<section class="card">
+  <h2>{{ _("admin.site_invite") }}</h2>
+  <p>{{ _("admin.site_invite_text") }}</p>
+  <form method="post" action="{{ url_for('admin.invites') }}" class="row">
+    {{ csrf() }}
+    <label class="sr" for="i-email">{{ _("auth.email") }}</label>
+    <input id="i-email" name="email" type="email" required placeholder="{{ _('auth.email') }}">
+    <button type="submit">{{ _("org.invite_button") }}</button>
+  </form>
+  <ul class="list">
+  {% for i in invites %}
+    <li><span>{{ i.email }} · {{ _("admin.invited_by", email=i.invited_by_email or "") }}</span>
+      <form method="post" action="{{ url_for('admin.invites') }}" class="inline">
+        {{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="{{ i.id }}">
+        <button type="submit" class="link danger">{{ _("org.revoke") }}</button>
+      </form></li>
+  {% endfor %}
+  </ul>
+</section>
+{% elif tab == "products" %}
+<section class="card">
+  <h2>{{ _("admin.products") }}</h2>
+  {% if folder %}
+    <p class="muted">{{ _("admin.products_folder", folder=folder) }}</p>
+    <form method="post" action="{{ url_for('admin.products') }}" class="inline">
+      {{ csrf() }}<input type="hidden" name="action" value="reload">
+      <button type="submit" class="secondary">{{ _("admin.products_reload") }}</button>
+    </form>
+  {% endif %}
+  {% for fname, err in folder_errors.items() %}
+    <p class="flash error">{{ _("admin.product_refused", file=fname, why=err) }}</p>
+  {% endfor %}
+  {% for p in products %}
+    <details class="product">
+      <summary><strong>{{ p.m.name }}</strong> <code>{{ p.m.id }}</code>
+        <a href="{{ url_for('admin.product', product_id=p.m.id) }}">{{ _("console.open") }}</a>
+        <span class="badge">{{ _("admin.source_" ~ p.row.source) }}</span>
+        <span class="muted">{{ _("admin.product_counts", features=p.m.features|length, roles=p.m.roles|length, limits=p.m.limits|length) }}</span></summary>
+      <h3>{{ _("admin.features") }}</h3>
+      <ul class="chips">{% for f in p.m.features %}<li><code>{{ f }}</code> {{ p.labels.feature[f] if p.labels.feature[f] != f else "" }}</li>{% endfor %}</ul>
+      {% if p.m.roles %}
+        <h3>{{ _("admin.product_roles") }}</h3>
+        <ul class="chips">{% for r in p.m.roles %}<li><code>{{ r }}</code> {{ p.labels.role[r] if p.labels.role[r] != r else "" }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if p.m.limits %}
+        <h3>{{ _("admin.limits") }}</h3>
+        <ul class="chips">{% for n, lim in p.m.limits.items() %}<li><code>{{ n }}</code> {{ _("admin.limit_kind_" ~ lim.kind) }}{% if lim.values %}: {{ lim.values|join(", ") }}{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if p.row.source == "admin" %}
+        <form method="post" action="{{ url_for('admin.products') }}">
+          {{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ p.m.id }}">
+          <button type="submit" class="link danger">{{ _("admin.product_remove") }}</button>
+        </form>
+      {% endif %}
+    </details>
+  {% else %}
+    <p class="muted">{{ _("admin.no_products") }}</p>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>{{ _("admin.product_register") }}</h2>
+  <p class="hint">{{ _("admin.product_register_text") }}</p>
+  <form method="post" action="{{ url_for('admin.products') }}">
+    {{ csrf() }}<input type="hidden" name="action" value="register">
+    <label for="manifest">{{ _("admin.manifest_json") }}</label>
+    <textarea id="manifest" name="manifest" rows="10" class="code" required></textarea>
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+</section>
+{% if products %}
+<section class="card">
+  <h2>{{ _("admin.role_grants") }}</h2>
+  <p class="hint">{{ _("admin.role_grants_text") }}</p>
+  {% set has_roles = products|selectattr("m.roles")|list %}
+  {% if has_roles %}
+  <form method="post" action="{{ url_for('admin.products') }}">
+    {{ csrf() }}<input type="hidden" name="action" value="grant">
+    <div class="row">
+      <div><label for="g-role">{{ _("admin.role") }}</label>
+        <select id="g-role" name="role">{% for p in has_roles %}{% for r in p.m.roles %}<option value="{{ p.m.id }}:{{ r }}">{{ p.m.name }}: {{ p.labels.role[r] }}</option>{% endfor %}{% endfor %}</select></div>
+      <div><label for="g-email">{{ _("admin.to_user") }}</label><input id="g-email" name="email" type="email" placeholder="{{ _('auth.email') }}"></div>
+      <div><label for="g-org">{{ _("admin.to_org") }}</label>
+        <select id="g-org" name="org_id"><option value="">{{ _("admin.none") }}</option>{% for o in all_orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></div>
+      <button type="submit">{{ _("admin.grant") }}</button>
+    </div>
+  </form>
+  {% endif %}
+  <ul class="list">
+  {% for r in grants %}
+    <li><span><code>{{ r.product_id }}:{{ r.role }}</code> · {{ r.email or _("admin.org_members_of", org=r.org_name or "") }}</span>
+      <form method="post" action="{{ url_for('admin.products') }}" class="inline">
+        {{ csrf() }}<input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="{{ r.id }}">
+        <button type="submit" class="link danger">{{ _("org.revoke") }}</button>
+      </form></li>
+  {% else %}
+    <li class="muted">{{ _("admin.no_grants") }}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% elif tab == "plans" %}
+<section class="card">
+  <div class="row spread"><h2>{{ _("admin.plans") }}</h2>
+    <a class="button secondary" href="{{ url_for('admin.page', tab='plans', new=1) }}">{{ _("admin.plan_new") }}</a></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("admin.plan") }}</th><th scope="col">{{ _("admin.plan_for") }}</th><th scope="col">{{ _("admin.tier") }}</th><th scope="col">{{ _("admin.includes") }}</th><th scope="col">{{ _("admin.price") }}</th><th scope="col">{{ _("admin.holders") }}</th><th scope="col">{{ _("admin.version") }}</th></tr></thead>
+    <tbody>
+    {% for pid, r in plans.items() %}
+      <tr {% if plan and plan.id == pid %}class="current"{% endif %}>
+        <td><a href="{{ url_for('admin.page', tab='plans', plan=pid) }}">{{ r.name }}</a> <code>{{ pid }}</code>{% if pid == default_plan %} <span class="badge">{{ _("admin.plan_default") }}</span>{% endif %}</td>
+        <td>{{ _("admin.for_" ~ r.doc["for"]) }}</td><td>{{ r.doc.tier or "" }}</td><td>{{ r.doc.includes or "" }}</td>
+        <td>{{ price_label(r.doc) }}{% if r.doc.public %} <span class="badge">{{ _("admin.offered") }}</span>{% endif %}</td>
+        <td>{{ counts.get(pid, 0) }}</td><td>{{ r.version }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">{{ _("admin.no_plans") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if plan %}
+<section class="card">
+  <h2>{{ plan.name or _("admin.plan_new") }}</h2>
+  <form method="post" action="{{ url_for('admin.plans') }}">
+    {{ csrf() }}<input type="hidden" name="action" value="save">
+    <div class="row">
+      <div><label for="p-id">{{ _("admin.plan_id") }}</label>
+        {% if plan.id %}<input id="p-id" value="{{ plan.id }}" disabled><input type="hidden" name="id" value="{{ plan.id }}">
+        {% else %}<input id="p-id" name="id" required maxlength="64" pattern="[a-z0-9][a-z0-9_.\-]*" aria-describedby="p-id-hint">{% endif %}</div>
+      <div><label for="p-name">{{ _("admin.plan_name") }}</label><input id="p-name" name="name" value="{{ plan.name }}" required maxlength="120"></div>
+    </div>
+    {% if not plan.id %}<p class="hint" id="p-id-hint">{{ _("admin.plan_id_hint") }}</p>{% endif %}
+    <div class="row">
+      <div><label for="p-for">{{ _("admin.plan_for") }}</label>
+        <select id="p-for" name="for">{% for f in ("person", "organization") %}<option value="{{ f }}" {% if plan["for"] == f %}selected{% endif %}>{{ _("admin.for_" ~ f) }}</option>{% endfor %}</select></div>
+      <div><label for="p-tier">{{ _("admin.tier") }}</label>
+        <select id="p-tier" name="tier"><option value="">{{ _("admin.none") }}</option>{% for t in tiers %}<option value="{{ t }}" {% if plan.tier == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      <div><label for="p-inc">{{ _("admin.includes") }}</label>
+        <select id="p-inc" name="includes"><option value="">{{ _("admin.none") }}</option>{% for pid in plans if pid != plan.id %}<option value="{{ pid }}" {% if plan.includes == pid %}selected{% endif %}>{{ plans[pid].name }}</option>{% endfor %}</select></div>
+      <div><label for="p-seats">{{ _("admin.seats") }}</label><input id="p-seats" name="seats" type="number" min="1" value="{{ plan.seats or '' }}" placeholder="{{ inherited.seats or _('admin.seats_none') }}"></div>
+    </div>
+    <fieldset class="limit">
+      <legend>{{ _("admin.selling") }}</legend>
+      {% set pr_ = plan.prices or {} %}
+      <div class="row">
+        <div><label for="p-cur">{{ _("admin.currency") }}</label><input id="p-cur" name="currency" maxlength="3" class="short" value="{{ pr_.currency or 'usd' }}" pattern="[A-Za-z]{3}"></div>
+        <div><label for="p-pm">{{ _("admin.price_month") }}</label><input id="p-pm" name="price_month" inputmode="decimal" class="short" value="{{ price_input(pr_, 'month') }}" placeholder="{{ _('admin.not_sold') }}"></div>
+        <div><label for="p-py">{{ _("admin.price_year") }}</label><input id="p-py" name="price_year" inputmode="decimal" class="short" value="{{ price_input(pr_, 'year') }}" placeholder="{{ _('admin.not_sold') }}"></div>
+        <div><label for="p-trial">{{ _("admin.trial_days") }}</label><input id="p-trial" name="trial_days" type="number" min="1" max="365" class="short" value="{{ plan.trial_days or '' }}"></div>
+      </div>
+      <label class="check"><input type="checkbox" name="public" value="1" {% if plan.public %}checked{% endif %}> {{ _("admin.public") }}</label>
+      <p class="hint">{{ _("admin.selling_hint") }}</p>
+    </fieldset>
+    <p class="hint">{{ _("admin.plan_inherit_hint") }}</p>
+    {% for cp in catalog_products %}
+      {% set pr = cp.m.id %}
+      {% set own_f = plan.features.get(pr, []) %}
+      {% set inh_f = inherited.features.get(pr, []) %}
+      {% set own_l = plan.limits.get(pr, {}) %}
+      {% set inh_l = inherited.limits.get(pr, {}) %}
+      <fieldset class="product">
+        <legend>{{ cp.m.name }} <code>{{ pr }}</code></legend>
+        <div class="checks">
+        {% for f in cp.m.features %}
+          {% set inh = f in inh_f and f not in own_f %}
+          <label class="check {% if inh %}inherited{% endif %}"><input type="checkbox" name="f:{{ pr }}:{{ f }}" value="1" {% if f in own_f or inh %}checked{% endif %} {% if inh %}disabled{% endif %}>
+            {{ cp.labels.feature[f] }}{% if inh %} <span class="muted">{{ _("admin.inherited") }}</span>{% endif %}</label>
+        {% endfor %}
+        </div>
+        {% for n, lim in cp.m.limits.items() %}
+          {% set fid = "l-" ~ pr ~ "-" ~ loop.index %}
+          {% if lim.kind == "number" %}
+            <label for="{{ fid }}">{{ cp.labels.limit[n] }} <code>{{ n }}</code></label>
+            <input id="{{ fid }}" name="l:{{ pr }}:{{ n }}" type="number" min="0" step="any" class="short" value="{{ own_l[n] if n in own_l else '' }}" placeholder="{{ inh_l[n] if n in inh_l else _('admin.no_limit') }}">
+          {% elif lim.values %}
+            <fieldset class="limit"><legend>{{ cp.labels.limit[n] }} <code>{{ n }}</code>{% if n in inh_l and n not in own_l %} <span class="muted">{{ _("admin.inherited_value", value=inh_l[n]|join(", ")) }}</span>{% endif %}</legend>
+              <div class="checks">
+              {% for v in ["*"] + lim["values"]|list %}
+                <label class="check"><input type="checkbox" name="l:{{ pr }}:{{ n }}" value="{{ v }}" {% if v in own_l.get(n, []) %}checked{% endif %}> {{ _("admin.all_values") if v == "*" else v }}</label>
+              {% endfor %}
+              </div>
+            </fieldset>
+          {% else %}
+            <label for="{{ fid }}">{{ cp.labels.limit[n] }} <code>{{ n }}</code></label>
+            <input id="{{ fid }}" name="l:{{ pr }}:{{ n }}" value="{{ own_l.get(n, [])|join(', ') }}" placeholder="{{ inh_l[n]|join(', ') if n in inh_l else _('admin.list_hint') }}">
+          {% endif %}
+        {% endfor %}
+      </fieldset>
+    {% else %}
+      <p class="muted">{{ _("admin.no_products") }}</p>
+    {% endfor %}
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+  <details>
+    <summary>{{ _("admin.plan_json") }}</summary>
+    <form method="post" action="{{ url_for('admin.plans') }}">
+      {{ csrf() }}<input type="hidden" name="action" value="save_json"><input type="hidden" name="id" value="{{ plan.id }}">
+      <label for="p-json" class="sr">{{ _("admin.plan_json") }}</label>
+      <textarea id="p-json" name="doc" rows="14" class="code">{{ plan_json }}</textarea>
+      <button type="submit" class="secondary">{{ _("admin.save_json") }}</button>
+    </form>
+  </details>
+</section>
+{% if plan.id %}
+<section class="card">
+  <h2>{{ _("admin.holders") }}</h2>
+  <ul class="list">
+  {% for a in holders %}
+    <li><span>{{ a.email or a.org_name }}{% if a.plan_renews_at %} · {{ _("admin.renews", date=a.plan_renews_at.strftime("%Y-%m-%d")) }}{% endif %}{% if a.cancel_at_period_end %} <span class="badge warn">{{ _("admin.cancelling") }}</span>{% endif %}</span>
+      <form method="post" action="{{ url_for('admin.assign') }}" class="inline">
+        {{ csrf() }}<input type="hidden" name="back" value="{{ plan.id }}">
+        {% if a.user_id %}<input type="hidden" name="email" value="{{ a.email }}">{% else %}<input type="hidden" name="org_id" value="{{ a.org_id }}">{% endif %}
+        <button type="submit" class="link danger">{{ _("admin.unassign") }}</button>
+      </form></li>
+  {% else %}
+    <li class="muted">{{ _("admin.no_holders") }}</li>
+  {% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('admin.assign') }}">
+    {{ csrf() }}<input type="hidden" name="plan" value="{{ plan.id }}"><input type="hidden" name="back" value="{{ plan.id }}">
+    <div class="row">
+      {% if plan["for"] == "person" %}
+        <div><label for="a-email">{{ _("admin.assign_user") }}</label><input id="a-email" name="email" type="email" required></div>
+      {% else %}
+        <div><label for="a-org">{{ _("admin.assign_org") }}</label>
+          <select id="a-org" name="org_id" required>{% for o in all_orgs %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <button type="submit">{{ _("admin.assign") }}</button>
+    </div>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ _("admin.history") }}</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("admin.version") }}</th><th scope="col">{{ _("admin.col_when") }}</th><th scope="col">{{ _("admin.col_who") }}</th><th scope="col">{{ _("admin.col_event") }}</th><th scope="col">{{ _("org.col_actions") }}</th></tr></thead>
+    <tbody>
+    {% for v in history %}
+      <tr><td>{{ v.version }}</td><td>{{ v.saved_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ v.saved_by_email or "" }}</td><td>{{ _("admin.action_plan_" ~ v.action) }}</td>
+        <td>{% if not loop.first %}
+          <form method="post" action="{{ url_for('admin.plans') }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="action" value="restore"><input type="hidden" name="id" value="{{ plan.id }}"><input type="hidden" name="version" value="{{ v.version }}">
+            <button type="submit" class="link">{{ _("admin.restore") }}</button>
+          </form>
+        {% else %}<span class="muted">{{ _("admin.current") }}</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="{{ url_for('admin.plans') }}">
+    {{ csrf() }}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ plan.id }}">
+    <button type="submit" class="danger">{{ _("admin.plan_delete") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% elif tab == "clients" %}
+{% if new_secret %}
+<section class="card">
+  <h2>{{ _("oidc.secret_title", client=secret_for.name) }}</h2>
+  <p>{{ _("oidc.secret_once") }}</p>
+  <p class="row"><span>{{ _("oidc.client_id") }}</span> <code>{{ secret_for.id }}</code></p>
+  <p class="secret" id="client-secret">{{ new_secret }}</p>
+</section>
+{% elif secret_for %}
+<section class="card">
+  <h2>{{ _("oidc.public_saved", client=secret_for.name) }}</h2>
+  <p class="row"><span>{{ _("oidc.client_id") }}</span> <code>{{ secret_for.id }}</code></p>
+</section>
+{% endif %}
+<section class="card">
+  <h2>{{ _("oidc.clients") }}</h2>
+  <p class="hint">{{ _("oidc.clients_text", issuer=issuer) }}</p>
+  <p class="muted">{{ _("oidc.discovery_at") }} <code>{{ discovery }}</code></p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("oidc.client_name") }}</th><th scope="col">{{ _("oidc.client_id") }}</th><th scope="col">{{ _("oidc.client_kind") }}</th><th scope="col">{{ _("oidc.product") }}</th><th scope="col">{{ _("org.col_actions") }}</th></tr></thead>
+    <tbody>
+    {% for c in clients %}
+      <tr {% if client and client.id == c.id %}class="current"{% endif %}>
+        <td><a href="{{ url_for('admin.page', tab='clients', client=c.id) }}">{{ c.name }}</a></td>
+        <td><code>{{ c.id }}</code></td>
+        <td>{{ _("oidc.kind_public") if c.public else _("oidc.kind_confidential") }} · {{ _("oidc.first_party") if c.first_party else _("oidc.third_party") }}</td>
+        <td>{% if c.product_id %}<code>{{ c.product_id }}</code>{% endif %}</td>
+        <td class="actions">
+          <form method="post" action="{{ url_for('admin.clients') }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="action" value="rotate"><input type="hidden" name="id" value="{{ c.id }}">
+            <button type="submit" class="link">{{ _("oidc.rotate_secret") }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.clients') }}" class="inline">
+            {{ csrf() }}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ c.id }}">
+            <button type="submit" class="link danger">{{ _("oidc.remove_client") }}</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">{{ _("oidc.no_clients") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% set c = client or draft or {} %}
+<section class="card">
+  <div class="row spread"><h2>{{ _("oidc.client_edit", client=client.name) if client else _("oidc.client_new") }}</h2>
+    {% if client %}<a class="button secondary" href="{{ url_for('admin.page', tab='clients') }}">{{ _("oidc.client_new") }}</a>{% endif %}</div>
+  <form method="post" action="{{ url_for('admin.clients') }}">
+    {{ csrf() }}
+    <input type="hidden" name="action" value="{{ 'change' if client else 'add' }}">
+    {% if client %}<input type="hidden" name="id" value="{{ client.id }}">{% endif %}
+    <div class="row">
+      <div><label for="c-name">{{ _("oidc.client_name") }}</label><input id="c-name" name="name" required maxlength="120" value="{{ c.name or '' }}"></div>
+      {% if not client %}<div><label for="c-id">{{ _("oidc.client_id") }}</label><input id="c-id" name="client_id" maxlength="64" value="{{ c.client_id or '' }}" placeholder="{{ _('oidc.client_id_auto') }}"></div>{% endif %}
+      <div><label for="c-product">{{ _("oidc.product") }}</label>
+        <select id="c-product" name="product_id"><option value="">{{ _("admin.none") }}</option>
+        {% for pid, m in client_products.items() %}<option value="{{ pid }}" {% if c.product_id == pid %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></div>
+    </div>
+    <label for="c-redirect">{{ _("oidc.redirect_uris") }}</label>
+    <textarea id="c-redirect" name="redirect_uris" rows="3" class="code" required>{{ (c.redirect_uris|join("\n")) if c.redirect_uris is not string else c.redirect_uris }}</textarea>
+    <p class="hint">{{ _("oidc.uris_hint") }}</p>
+    <label for="c-postlogout">{{ _("oidc.post_logout_uris") }}</label>
+    <textarea id="c-postlogout" name="post_logout_redirect_uris" rows="2" class="code">{{ (c.post_logout_redirect_uris|join("\n")) if c.post_logout_redirect_uris is not string else c.post_logout_redirect_uris }}</textarea>
+    <label for="c-back">{{ _("oidc.backchannel_uri") }}</label>
+    <input id="c-back" name="backchannel_logout_uri" value="{{ c.backchannel_logout_uri or '' }}">
+    <label for="c-start">{{ _("oidc.initiate_login_uri") }}</label>
+    <input id="c-start" name="initiate_login_uri" value="{{ c.initiate_login_uri or '' }}" aria-describedby="c-start-hint">
+    <p class="hint" id="c-start-hint">{{ _("oidc.initiate_login_uri_hint") }}</p>
+    <label><input type="checkbox" name="first_party" value="1" {% if c.first_party %}checked{% endif %}> {{ _("oidc.first_party_label") }}</label>
+    {% if not client %}<label><input type="checkbox" name="public" value="1" {% if c.public %}checked{% endif %}> {{ _("oidc.public_label") }}</label>{% endif %}
+    <button type="submit">{{ _("common.save") }}</button>
+  </form>
+</section>
+{% else %}
+<section class="card">
+  <div class="scroll">
+  <table>
+    <thead><tr><th scope="col">{{ _("admin.col_when") }}</th><th scope="col">{{ _("admin.col_event") }}</th><th scope="col">{{ _("admin.col_who") }}</th><th scope="col">{{ _("org.title") }}</th><th scope="col">{{ _("admin.col_detail") }}</th><th scope="col">{{ _("admin.col_ip") }}</th></tr></thead>
+    <tbody>
+    {% for r in log %}
+      <tr><td>{{ r.at.strftime("%Y-%m-%d %H:%M") }}</td><td><code>{{ r.event }}</code></td>
+        <td>{{ r.actor_email or "" }}{% if r.user_email and r.user_email != r.actor_email %} → {{ r.user_email }}{% endif %}</td>
+        <td>{{ r.org_name or "" }}</td><td>{{ r.detail or "" }}</td><td>{{ r.ip or "" }}</td></tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">{{ _("admin.log_empty") }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

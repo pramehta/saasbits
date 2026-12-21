@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("auth.check_email_title") }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ _("auth.check_email_title") }}</h1>
+  <p>{{ _("auth.signup_sent", email=email) }}</p>
+  <p class="links"><a href="{{ url_for('auth.login', email=email, next=next or None) }}">{{ _("auth.login_link") }}</a></p>
+</section>
+{% endblock %}
