@@ -158,6 +158,24 @@ def new_id(prefix: str) -> str:
     return f"{prefix}_{secrets.token_urlsafe(16).replace('-', 'x').replace('_', 'y')}"
 
 
+def blocked_email(email: str, domains: frozenset[str]) -> bool:
+    """The address's domain, or any domain above it, is in `domains` (mail.example.net is blocked by example.net)."""
+    host = email.rpartition("@")[2].strip().lower().rstrip(".")
+    parts = host.split(".")
+    return any(".".join(parts[i:]) in domains for i in range(len(parts) - 1))
+
+
+def load_blocked_domains(listed: list[str] | None, path: str | None) -> frozenset[str]:
+    """SAASBITS_BLOCKED_EMAIL_DOMAINS plus the lines of SAASBITS_BLOCKED_EMAIL_DOMAINS_FILE, lower case."""
+    names = [d for d in (listed or [])]
+    if path:
+        for line in open(path, encoding="utf-8").read().splitlines():  # noqa: SIM115 (read at start-up)
+            line = line.split("#", 1)[0].strip()
+            if line:
+                names.append(line)
+    return frozenset(d.strip().lower().lstrip("@").rstrip(".") for d in names if d.strip())
+
+
 def safe_next(target: str | None) -> str | None:
     """A redirect target only when it stays on this site: a path, never another host."""
     if not target or not target.startswith("/") or target.startswith("//") or "\\" in target:

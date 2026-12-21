@@ -124,6 +124,8 @@ def signup() -> Any:
             err = _("msg.captcha_failed")
         elif not valid_email(email):
             err = _("msg.email_invalid")
+        elif not (inv or fam_inv) and security.blocked_email(email, current_app.extensions["saasbits_blocked_domains"]):
+            err = _("msg.email_blocked")  # a throwaway inbox; an invitation's address is the inviter's choice
         else:
             err = check_new_password(pw, pw, email)
         if err:

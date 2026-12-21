@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saasbits-flask"
-version = "1.0.0"
+version = "1.1.0"
 description = "Sign a Flask app's members in through saasbits (OpenID Connect), with their features, roles and limits."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

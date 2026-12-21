@@ -527,6 +527,8 @@ is read. Keep secrets out of the repository.
 | `SAASBITS_PRIVACY_URL`, `SAASBITS_TERMS_URL` | *(none)* | Legal links in the footer. |
 | `SAASBITS_LANGUAGE` | `en` | Default language (the browser's choice wins when that language exists). |
 | `SAASBITS_INVITE_ONLY` | `0` | `1`: new accounts only through an invitation. |
+| `SAASBITS_TURNSTILE_SITE_KEY`, `SAASBITS_TURNSTILE_SECRET` | *(none)* | Both set: Cloudflare Turnstile on sign-up and "forgot password" (fails closed). |
+| `SAASBITS_BLOCKED_EMAIL_DOMAINS`, `SAASBITS_BLOCKED_EMAIL_DOMAINS_FILE` | *(none)* | Domains refused at sign-up, subdomains too (throwaway inboxes): a comma list, and/or a file with one a line. |
 | `SAASBITS_ALLOW_ORG_CREATE` | `1` | `0`: only super admins create organizations. |
 | `SAASBITS_SUPER_ADMIN_EMAILS` | *(none)* | Comma-separated; such an account is a super admin once its address is confirmed and its password was set at or after that (or it has none: Google). Prefer `saasbits make-super-admin`. |
 | `SAASBITS_GOOGLE_CLIENT_ID`, `SAASBITS_GOOGLE_CLIENT_SECRET` | *(none)* | Google sign-in; redirect URI `<base URL>/auth/google`. |

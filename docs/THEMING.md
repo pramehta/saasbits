@@ -69,6 +69,8 @@ changes that page only. The page templates, with the variables each one gets bey
 | `logged_out.html` | Signed out (accounts server) | none |
 | `logout_confirm.html` | "Sign out?" (accounts server) | `client` (or none) |
 | `error.html` | Error pages | `code`, `message` |
+| `billing.html` | Plan and billing (1.0) | `interval`, `intervals`, `me`, `orgs`, `offer` |
+| `admin_product.html` | A product's console page (1.0) | `m`, `view`, `plans`, `resolved`, `members`, ... |
 | `_macros.html` | `csrf()` (the hidden CSRF field) and `google_button(next)` | |
 
 The other templates (`account.html`, `org.html`, `org_new.html`, `invite.html`, `family*.html`, `child_home.html`,
@@ -118,6 +120,13 @@ to keep working. Sign-out is a POST form to `url_for('auth.logout')` with the CS
 | `stylesheet_urls`, `script_urls` | The settings, as lists. |
 | `theme_url(filename)` | The address of a file in `SAASBITS_STATIC_DIR` (none when that is not set). |
 | `request`, `url_for`, `get_flashed_messages` | Flask's. |
+
+### View as, in the product's own pages (library mode)
+
+`{{ saasbits_view_as() }}` (in the product's layout) renders one of two blocks, both plain HTML meant to be styled
+by the product's CSS: `form.saasbits-view-as-pick` (the picker a super admin sees: a `label` with a `select`, and a
+`button`) and `div.saasbits-view-as[role=status]` (the banner while viewing as someone: a `span` and a `form` with a
+`button`). These two class names are part of the stable contract.
 
 Plus whatever `SAASBITS_TEMPLATE_CONTEXT` returns.
 

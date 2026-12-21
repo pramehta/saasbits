@@ -5,6 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+Sign-up protection built in. No database change; nothing to do to upgrade (both features are off until set).
+
+### Added
+- **Cloudflare Turnstile**: set `SAASBITS_TURNSTILE_SITE_KEY` and `SAASBITS_TURNSTILE_SECRET` and sign-up and
+  "forgot password" carry the widget; the page CSP allows Cloudflare's script and frame. It fails closed (no token,
+  a refusal or Cloudflare not answering all refuse the form). A `SAASBITS_CAPTCHA` object, when given, still wins.
+- **Blocked email domains**: `SAASBITS_BLOCKED_EMAIL_DOMAINS` (comma list) and `SAASBITS_BLOCKED_EMAIL_DOMAINS_FILE`
+  (one a line, `#` comments) are refused at self sign-up, subdomains included (`a@inbox.example.net` is blocked by
+  `example.net`). An invitation's address is the inviter's choice, so invited sign-ups are not checked.
+
+### Theming
+- docs/THEMING.md lists the pages added in 1.0 (`billing.html`, `admin_product.html`) and the View as blocks'
+  class names (`saasbits-view-as-pick`, `saasbits-view-as`), now part of the stable contract.
+
 ## [1.0.0] - 2026-12-21
 
 Products sell their plans and take payments; super admins can see a product as any role or member; each product has

@@ -44,7 +44,7 @@ from .connect import connect
 from .sessions import MemorySessionStore, SessionStore, SQLiteSessionStore
 from .transport import FlaskTransport, Response, Transport, UrllibTransport
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __all__ = [
     "FlaskTransport",
     "MemorySessionStore",

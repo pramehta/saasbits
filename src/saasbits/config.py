@@ -25,6 +25,10 @@ SETTINGS: dict[str, tuple[Any, str]] = {
     "SAASBITS_TERMS_URL": ("", "str"),
     "SAASBITS_LANGUAGE": ("en", "str"),
     "SAASBITS_INVITE_ONLY": (False, "bool"),
+    "SAASBITS_TURNSTILE_SITE_KEY": ("", "str"),  # Cloudflare Turnstile on sign-up and forgot password (turnstile.py)
+    "SAASBITS_TURNSTILE_SECRET": ("", "str"),
+    "SAASBITS_BLOCKED_EMAIL_DOMAINS": ([], "list"),  # refused at sign-up, subdomains too (throwaway inboxes)
+    "SAASBITS_BLOCKED_EMAIL_DOMAINS_FILE": ("", "str"),  # the same, one domain a line (# starts a comment)
     "SAASBITS_ALLOW_ORG_CREATE": (True, "bool"),
     "SAASBITS_SUPER_ADMIN_EMAILS": ([], "list"),
     "SAASBITS_GOOGLE_CLIENT_ID": ("", "str"),

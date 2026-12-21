@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "saasbits"
-version = "1.0.0"
+version = "1.1.0"
 description = "A standalone accounts service: sign-in, users, organizations, plans and entitlements, and an OpenID Connect provider."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

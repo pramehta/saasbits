@@ -101,6 +101,15 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     app.config.update(cfg)
     app.config.setdefault("SAASBITS_CSP", DEFAULT_CSP)
     theme_mod.install(app, cfg)  # a host product's templates, files, stylesheets and template variables (theme.py)
+    captcha = cfg.get("SAASBITS_CAPTCHA")
+    if captcha is None and cfg.get("SAASBITS_TURNSTILE_SITE_KEY") and cfg.get("SAASBITS_TURNSTILE_SECRET"):
+        from . import turnstile
+
+        captcha = turnstile.Turnstile(cfg["SAASBITS_TURNSTILE_SITE_KEY"], cfg["SAASBITS_TURNSTILE_SECRET"])
+        app.config["SAASBITS_CSP"] = theme_mod.extend_csp(app.config["SAASBITS_CSP"], turnstile.CSP)
+    app.extensions["saasbits_blocked_domains"] = security.load_blocked_domains(
+        cfg.get("SAASBITS_BLOCKED_EMAIL_DOMAINS"), cfg.get("SAASBITS_BLOCKED_EMAIL_DOMAINS_FILE")
+    )
     secret = cfg["SAASBITS_SECRET_KEY"]
     if not secret:
         if not cfg.get("TESTING"):
@@ -171,7 +180,7 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
         mailer=mail_mod.from_config(cfg),
         words=Translations(extra=Path(extra) if extra else None),
         limiters={name: limiter(name, n, w) for name, (n, w) in limits.items()},
-        captcha=cfg.get("SAASBITS_CAPTCHA"),
+        captcha=captcha,
         catalog=catalog,
         billing=billing_mod.from_config(cfg["SAASBITS_BILLING"], catalog, cfg),
     )

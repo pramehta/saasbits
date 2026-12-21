@@ -46,5 +46,6 @@
   "error_other": "Something went wrong. Please try again.",
   "verified_new_password": "Your address is confirmed and your new password is saved. Please sign in.",
   "verify_first": "Please confirm your email address first: open the link we sent you, or send a new one from your account page.",
-  "invite_cap": "{n} invitations were not sent: that is the most you can send for now. Try again tomorrow."
+  "invite_cap": "{n} invitations were not sent: that is the most you can send for now. Try again tomorrow.",
+  "email_blocked": "Please sign up with a permanent email address; temporary inboxes aren't accepted."
 }
